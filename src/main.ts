@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { CliError, exitCodeFor, type ErrorCode } from "./errors.ts";
 import { renderError } from "./output.ts";
 import { registerVaultCommand } from "./commands/vault.ts";
+import { registerEntryCommand } from "./commands/entry.ts";
 
 const program = new Command();
 program
@@ -11,6 +12,7 @@ program
   .version("0.1.0", "-V, --version");
 
 registerVaultCommand(program);
+registerEntryCommand(program);
 
 program.parseAsync(process.argv).catch((err: unknown) => {
   const stderrLine = renderError(err);
