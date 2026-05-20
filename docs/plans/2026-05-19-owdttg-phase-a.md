@@ -1,14 +1,14 @@
-# wdttg-obsidian CLI — Phase A Implementation Plan
+# owdttg CLI — Phase A Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship a working `wdttg-obsidian` CLI binary (darwin-arm64) with `vault list`, `vault status`, `entry list`, and `entry get` subcommands. End-to-end `obsidian eval` round-trip against the in-repo dev vault is the acceptance test.
+**Goal:** Ship a working `owdttg` CLI binary (darwin-arm64) with `vault list`, `vault status`, `entry list`, and `entry get` subcommands. End-to-end `obsidian eval` round-trip against the in-repo dev vault is the acceptance test.
 
 **Architecture:** Bun TypeScript CLI under `cli/`, sibling to the plugin's `src/`. Spawns `obsidian vault=<name> eval code='<js>'` per call; reads stdout, strips the `=> ` prefix, parses a JSON envelope. Subcommand parsing via `commander`. JSON output by default. No persistent state.
 
 **Tech Stack:** Bun 1.3+, TypeScript, `commander`, `bun:test`.
 
-**Reference design:** [`docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md`](../specs/2026-05-19-wdttg-obsidian-cli-design.md). Phase A == commits A1+A2+A3 in §13 of that spec.
+**Reference design:** [`docs/specs/2026-05-19-owdttg-design.md`](../specs/2026-05-19-owdttg-design.md). Phase A == commits A1+A2+A3 in §13 of that spec.
 
 **Scope boundaries for Phase A:**
 - Single build target: `darwin-arm64` only. Other platforms come in Phase D.
@@ -55,7 +55,7 @@ No plugin-side changes in Phase A.
 
 ```json
 {
-  "name": "wdttg-obsidian-cli",
+  "name": "o-wdttg-cli",
   "version": "0.1.0",
   "private": true,
   "description": "CLI companion to the Where Did The Time Go Obsidian plugin",
@@ -112,19 +112,19 @@ dist/
 - [ ] **Step 4: Write `cli/README.md`**
 
 ```markdown
-# wdttg-obsidian CLI
+# owdttg CLI
 
 CLI companion to the *Where Did The Time Go* Obsidian plugin.
 
-Status: Phase A (read-only). See `docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md` for the full design.
+Status: Phase A (read-only). See `docs/specs/2026-05-19-owdttg-design.md` for the full design.
 
 ## Quick start (dev)
 
 ```sh
 cd cli
 bun install
-bun run build           # writes dist/wdttg-obsidian-darwin-arm64
-./dist/wdttg-obsidian-darwin-arm64 vault status --vault where-did-the-time-go-vault
+bun run build           # writes dist/owdttg-darwin-arm64
+./dist/owdttg-darwin-arm64 vault status --vault where-did-the-time-go-vault
 ```
 ```
 
@@ -136,7 +136,7 @@ import { Command } from "commander";
 
 const program = new Command();
 program
-  .name("wdttg-obsidian")
+  .name("owdttg")
   .description("CLI companion to the Where Did The Time Go Obsidian plugin")
   .version("0.1.0", "-V, --version");
 
@@ -809,7 +809,7 @@ import { registerVaultCommand } from "./commands/vault.ts";
 
 const program = new Command();
 program
-  .name("wdttg-obsidian")
+  .name("owdttg")
   .description("CLI companion to the Where Did The Time Go Obsidian plugin")
   .version("0.1.0", "-V, --version");
 
@@ -1049,7 +1049,7 @@ import { registerEntryCommand } from "./commands/entry.ts";
 
 const program = new Command();
 program
-  .name("wdttg-obsidian")
+  .name("owdttg")
   .description("CLI companion to the Where Did The Time Go Obsidian plugin")
   .version("0.1.0", "-V, --version")
   .exitOverride()
@@ -1150,7 +1150,7 @@ await mkdir("dist", { recursive: true });
 
 // Phase A: single target. Phase D adds the other three.
 const target = "bun-darwin-arm64";
-const outfile = "dist/wdttg-obsidian-darwin-arm64";
+const outfile = "dist/owdttg-darwin-arm64";
 
 console.error(`Building ${target} -> ${outfile}`);
 
@@ -1173,24 +1173,24 @@ console.error(`Built ${outfile}`);
 cd cli && bun run build
 ```
 
-Expected: stderr shows `Bundled <bytes> bytes for darwin-arm64` (or similar) and `dist/wdttg-obsidian-darwin-arm64` exists. Size will be ~50–80MB (includes the Bun runtime).
+Expected: stderr shows `Bundled <bytes> bytes for darwin-arm64` (or similar) and `dist/owdttg-darwin-arm64` exists. Size will be ~50–80MB (includes the Bun runtime).
 
 - [ ] **Step 3: Verify the compiled binary**
 
 ```sh
-cd cli && ./dist/wdttg-obsidian-darwin-arm64 --version
+cd cli && ./dist/owdttg-darwin-arm64 --version
 ```
 
 Expected: `0.1.0`
 
 ```sh
-cd cli && ./dist/wdttg-obsidian-darwin-arm64 vault list
+cd cli && ./dist/owdttg-darwin-arm64 vault list
 ```
 
 Expected: same JSON output as `bun run src/main.ts vault list`.
 
 ```sh
-cd cli && ./dist/wdttg-obsidian-darwin-arm64 vault status --vault where-did-the-time-go-vault
+cd cli && ./dist/owdttg-darwin-arm64 vault status --vault where-did-the-time-go-vault
 ```
 
 Expected: same JSON output as the dev-mode equivalent.
@@ -1228,14 +1228,14 @@ Run each of these from the repo root and verify the listed expectations:
 
 | Command | Expectation |
 |---|---|
-| `cli/dist/wdttg-obsidian-darwin-arm64 --version` | `0.1.0` |
-| `cli/dist/wdttg-obsidian-darwin-arm64 --help` | shows `vault` and `entry` subcommands |
-| `cli/dist/wdttg-obsidian-darwin-arm64 vault list` | JSON array including `where-did-the-time-go-vault` |
-| `cli/dist/wdttg-obsidian-darwin-arm64 vault status --vault where-did-the-time-go-vault` | plugin loaded, version printed |
-| `cli/dist/wdttg-obsidian-darwin-arm64 entry list --vault where-did-the-time-go-vault --month 2026-01` | non-empty JSON array |
-| `cli/dist/wdttg-obsidian-darwin-arm64 entry list --vault where-did-the-time-go-vault --today` | JSON array |
-| `cli/dist/wdttg-obsidian-darwin-arm64 entry list --vault where-did-the-time-go-vault --month bogus`; echo $? | stderr USAGE envelope, exit `2` |
-| `cli/dist/wdttg-obsidian-darwin-arm64 entry get --vault where-did-the-time-go-vault --start "1999-01-01 00:00" --end "1999-01-01 01:00"`; echo $? | stderr NOT_FOUND envelope, exit `4` |
+| `cli/dist/owdttg-darwin-arm64 --version` | `0.1.0` |
+| `cli/dist/owdttg-darwin-arm64 --help` | shows `vault` and `entry` subcommands |
+| `cli/dist/owdttg-darwin-arm64 vault list` | JSON array including `where-did-the-time-go-vault` |
+| `cli/dist/owdttg-darwin-arm64 vault status --vault where-did-the-time-go-vault` | plugin loaded, version printed |
+| `cli/dist/owdttg-darwin-arm64 entry list --vault where-did-the-time-go-vault --month 2026-01` | non-empty JSON array |
+| `cli/dist/owdttg-darwin-arm64 entry list --vault where-did-the-time-go-vault --today` | JSON array |
+| `cli/dist/owdttg-darwin-arm64 entry list --vault where-did-the-time-go-vault --month bogus`; echo $? | stderr USAGE envelope, exit `2` |
+| `cli/dist/owdttg-darwin-arm64 entry get --vault where-did-the-time-go-vault --start "1999-01-01 00:00" --end "1999-01-01 01:00"`; echo $? | stderr NOT_FOUND envelope, exit `4` |
 
 If any row fails, **do not commit**. Fix the underlying bug, re-run tests + the offending command, and only then proceed.
 

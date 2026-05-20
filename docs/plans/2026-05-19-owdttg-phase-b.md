@@ -1,16 +1,16 @@
-# wdttg-obsidian CLI — Phase B Implementation Plan
+# owdttg CLI — Phase B Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
-**Goal:** Extend the `wdttg-obsidian` CLI with entry writes (`entry add`, `entry update`, `entry delete`, `entry now`), plus the global-flag refactor recommended by the Phase A final review.
+**Goal:** Extend the `owdttg` CLI with entry writes (`entry add`, `entry update`, `entry delete`, `entry now`), plus the global-flag refactor recommended by the Phase A final review.
 
 **Architecture:** Each write command composes an eval payload that calls `dm.createEntry` / `dm.updateEntry` / `dm.deleteEntry`. Overlap and validation errors from the plugin flow through the existing `classifyPluginErrorMessage` chain into proper exit codes (3 OVERLAP, 2 USAGE, etc.). Update / delete / now use identity lookup via `startDateTime`/`endDateTime` Date timestamps (NOT the HH:mm-only `start`/`end` string fields — see §4.3 of the design spec).
 
 **Tech Stack:** Bun 1.3+, TypeScript, `commander`, `bun:test`. Same as Phase A. No new dependencies.
 
-**Reference design:** [`docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md`](../specs/2026-05-19-wdttg-obsidian-cli-design.md). Phase B == commits B1+B2+B3 in §13 of that spec, plus the global-flag refactor and the validators extraction recommended in the Phase A holistic review.
+**Reference design:** [`docs/specs/2026-05-19-owdttg-design.md`](../specs/2026-05-19-owdttg-design.md). Phase B == commits B1+B2+B3 in §13 of that spec, plus the global-flag refactor and the validators extraction recommended in the Phase A holistic review.
 
-**Branch:** `feat/wdttg-obsidian-cli` (stacked on top of Phase A). Latest Phase A tip: `061cfd1`.
+**Branch:** `feat/o-wdttg-cli` (stacked on top of Phase A). Latest Phase A tip: `061cfd1`.
 
 **Scope boundaries:**
 - All write paths flow through plugin methods — the CLI never touches `data.json` or `TimeTracking/*.md` directly.
@@ -30,8 +30,8 @@
 | `cli/src/commands/entry.ts` | modify | Remove `--vault`/`--verbose` declarations from subcommands; read from globals. Add `add`, `update`, `delete`, `now` subcommands. Move regex constants out (to `validators.ts`). |
 | `cli/src/validators.ts` | **create** | `MONTH_RE`, `DATE_RE`, `DATETIME_RE` + `assertMonth`, `assertDate`, `assertDateTime` throwing `CliError("...", "USAGE")` on bad input. |
 | `cli/tests/validators.test.ts` | **create** | Unit tests for the validator helpers. |
-| `docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md` | modify | Task 4 of this plan fixes the §7.4 doc drift (the spec's `entry update` example uses string identity, which would be wrong; align with §4.3). |
-| `docs/superpowers/plans/2026-05-19-wdttg-obsidian-cli-phase-a.md` | modify | Task 1 of this plan ticks the Task 9 acceptance checkboxes and corrects the stale test count (was 14, actual 21). |
+| `docs/specs/2026-05-19-owdttg-design.md` | modify | Task 4 of this plan fixes the §7.4 doc drift (the spec's `entry update` example uses string identity, which would be wrong; align with §4.3). |
+| `docs/plans/2026-05-19-owdttg-phase-a.md` | modify | Task 1 of this plan ticks the Task 9 acceptance checkboxes and corrects the stale test count (was 14, actual 21). |
 
 No plugin-side changes in Phase B. `dataManager.addClient` / `updateClient` / `deleteClient` are deferred to Phase C per design spec §14 #12.
 
@@ -43,11 +43,11 @@ No plugin-side changes in Phase B. `dataManager.addClient` / `updateClient` / `d
 - Modify: `cli/src/main.ts`
 - Modify: `cli/src/commands/vault.ts`
 - Modify: `cli/src/commands/entry.ts`
-- Modify: `docs/superpowers/plans/2026-05-19-wdttg-obsidian-cli-phase-a.md` (acceptance checkboxes + test count)
+- Modify: `docs/plans/2026-05-19-owdttg-phase-a.md` (acceptance checkboxes + test count)
 
 The Phase A final reviewer flagged that `--vault` and `--verbose` are declared on every leaf subcommand individually — Phase B is about to add four more commands that each need both flags, which would multiply the duplication. Spec §5.2 already documents both as global. This task migrates them to `program`-level options that subcommands read via `cmd.optsWithGlobals()`.
 
-After this refactor, `wdttg-obsidian --vault X vault status` works (it didn't before — `--vault` was only accepted after the subcommand). Both forms keep working: `wdttg-obsidian vault status --vault X` still passes through commander's option-inheritance.
+After this refactor, `owdttg --vault X vault status` works (it didn't before — `--vault` was only accepted after the subcommand). Both forms keep working: `owdttg vault status --vault X` still passes through commander's option-inheritance.
 
 - [x] **Step 1: Modify `cli/src/main.ts` to declare globals**
 
@@ -63,7 +63,7 @@ import { registerEntryCommand } from "./commands/entry.ts";
 
 const program = new Command();
 program
-  .name("wdttg-obsidian")
+  .name("owdttg")
   .description("CLI companion to the Where Did The Time Go Obsidian plugin")
   .version("0.2.0", "-V, --version")
   .option("--vault <name>", "vault name (overrides WDTTG_VAULT)")
@@ -203,7 +203,7 @@ Remove the `.option("--vault <name>", ...)` and `.option("--verbose", ...)` from
 
 - [x] **Step 4: Tick the Task 9 checkboxes and fix test count in the Phase A plan doc**
 
-In `docs/superpowers/plans/2026-05-19-wdttg-obsidian-cli-phase-a.md`:
+In `docs/plans/2026-05-19-owdttg-phase-a.md`:
 
 Find:
 ```
@@ -248,7 +248,7 @@ Expected: `[]` (or entries if any) on stdout, `[verbose] obsidian eval took XXXm
 
 ```sh
 git add cli/src/main.ts cli/src/commands/vault.ts cli/src/commands/entry.ts \
-  docs/superpowers/plans/2026-05-19-wdttg-obsidian-cli-phase-a.md
+  docs/plans/2026-05-19-owdttg-phase-a.md
 git commit -m "refactor(cli): promote --vault and --verbose to global flags"
 ```
 
@@ -575,7 +575,7 @@ git commit -m "feat(cli): add entry add subcommand"
 
 **Files:**
 - Modify: `cli/src/commands/entry.ts`
-- Modify: `docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md`
+- Modify: `docs/specs/2026-05-19-owdttg-design.md`
 
 The plugin's `updateEntry(oldEntry, partial)` requires the full `oldEntry` object. The CLI script first loads entries for the day, finds the matching one by `(startDateTime, endDateTime)` Date-timestamp identity (NOT string identity — `start`/`end` are HH:mm-only on read per spec §4.3), then calls `updateEntry` with a partial built from `--new-start`/`--new-end`/`--client`/`--project`/`--activity`/`--description`/`--linked-note`.
 
@@ -583,7 +583,7 @@ This task ALSO fixes the spec §7.4 doc drift the Phase A final reviewer caught:
 
 - [x] **Step 1: Update spec §7.4 to use timestamp identity**
 
-In `docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md`, find the `### 7.4 Example: `entry update`` section. Replace its code block with:
+In `docs/specs/2026-05-19-owdttg-design.md`, find the `### 7.4 Example: `entry update`` section. Replace its code block with:
 
 ````
 ```ts
@@ -779,7 +779,7 @@ Expected: stderr `{"error":"Entry not found: 1999-01-01 00:00 to 1999-01-01 01:0
 
 ```sh
 git add cli/src/commands/entry.ts \
-  docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md
+  docs/specs/2026-05-19-owdttg-design.md
 git commit -m "feat(cli): add entry update subcommand + fix spec §7.4 identity pattern"
 ```
 
@@ -1045,10 +1045,10 @@ Expected: exit 0.
 cd cli && bun run build
 ```
 
-Expected: `cli/dist/wdttg-obsidian-darwin-arm64` exists, ad-hoc signed.
+Expected: `cli/dist/owdttg-darwin-arm64` exists, ad-hoc signed.
 
 ```sh
-cd cli && ./dist/wdttg-obsidian-darwin-arm64 --version
+cd cli && ./dist/owdttg-darwin-arm64 --version
 ```
 
 Expected: `0.2.0` (bumped in Task 1).
@@ -1059,18 +1059,18 @@ For each row, run from the repo root. Use `personal-vault` for unambiguous targe
 
 | # | Command | Expectation |
 |---|---|---|
-| 1 | `cli/dist/wdttg-obsidian-darwin-arm64 --version` | `0.2.0`, exit 0 |
-| 2 | `cli/dist/wdttg-obsidian-darwin-arm64 --vault personal-vault vault status` | success JSON, exit 0 (global flag works on the left side) |
-| 3 | `cli/dist/wdttg-obsidian-darwin-arm64 vault status --vault personal-vault` | success JSON, exit 0 (global flag still works on the right side) |
-| 4 | `cli/dist/wdttg-obsidian-darwin-arm64 --vault personal-vault entry add --start "2024-06-15 14:00" --end "2024-06-15 14:30" --client personal --description "phase-b acceptance"` | new-entry JSON, exit 0 |
-| 5 | `cli/dist/wdttg-obsidian-darwin-arm64 --vault personal-vault entry add --start "2024-06-15 14:15" --end "2024-06-15 14:45" --client personal; echo exit=$?` | OVERLAP envelope, exit 3 |
-| 6 | `cli/dist/wdttg-obsidian-darwin-arm64 --vault personal-vault entry update --start "2024-06-15 14:00" --end "2024-06-15 14:30" --description "phase-b acceptance updated"` | updated entry JSON, exit 0 |
-| 7 | `cli/dist/wdttg-obsidian-darwin-arm64 --vault personal-vault entry update --start "1999-01-01 00:00" --end "1999-01-01 01:00" --description "x"; echo exit=$?` | NOT_FOUND envelope, exit 4 |
-| 8 | `cli/dist/wdttg-obsidian-darwin-arm64 --vault personal-vault entry update --start "2024-06-15 14:00" --end "2024-06-15 14:30"; echo exit=$?` | USAGE envelope ("pass at least one of..."), exit 2 |
-| 9 | `cli/dist/wdttg-obsidian-darwin-arm64 --vault personal-vault entry delete --start "2024-06-15 14:00" --end "2024-06-15 14:30"` | `{"deleted":...}`, exit 0 |
-| 10 | `cli/dist/wdttg-obsidian-darwin-arm64 --vault personal-vault entry get --start "2024-06-15 14:00" --end "2024-06-15 14:30"; echo exit=$?` | NOT_FOUND envelope, exit 4 (verifies the delete actually wrote through) |
-| 11 | `cli/dist/wdttg-obsidian-darwin-arm64 --vault personal-vault entry add --start "yesterday" --end "2024-06-15 14:30" --client personal; echo exit=$?` | USAGE envelope from `assertDateTime`, exit 2 |
-| 12 | `cli/dist/wdttg-obsidian-darwin-arm64 entry add --start "2024-06-15 14:00" --end "2024-06-15 14:30" --client personal; echo exit=$?` | USAGE envelope (no vault resolved), exit 2 |
+| 1 | `cli/dist/owdttg-darwin-arm64 --version` | `0.2.0`, exit 0 |
+| 2 | `cli/dist/owdttg-darwin-arm64 --vault personal-vault vault status` | success JSON, exit 0 (global flag works on the left side) |
+| 3 | `cli/dist/owdttg-darwin-arm64 vault status --vault personal-vault` | success JSON, exit 0 (global flag still works on the right side) |
+| 4 | `cli/dist/owdttg-darwin-arm64 --vault personal-vault entry add --start "2024-06-15 14:00" --end "2024-06-15 14:30" --client personal --description "phase-b acceptance"` | new-entry JSON, exit 0 |
+| 5 | `cli/dist/owdttg-darwin-arm64 --vault personal-vault entry add --start "2024-06-15 14:15" --end "2024-06-15 14:45" --client personal; echo exit=$?` | OVERLAP envelope, exit 3 |
+| 6 | `cli/dist/owdttg-darwin-arm64 --vault personal-vault entry update --start "2024-06-15 14:00" --end "2024-06-15 14:30" --description "phase-b acceptance updated"` | updated entry JSON, exit 0 |
+| 7 | `cli/dist/owdttg-darwin-arm64 --vault personal-vault entry update --start "1999-01-01 00:00" --end "1999-01-01 01:00" --description "x"; echo exit=$?` | NOT_FOUND envelope, exit 4 |
+| 8 | `cli/dist/owdttg-darwin-arm64 --vault personal-vault entry update --start "2024-06-15 14:00" --end "2024-06-15 14:30"; echo exit=$?` | USAGE envelope ("pass at least one of..."), exit 2 |
+| 9 | `cli/dist/owdttg-darwin-arm64 --vault personal-vault entry delete --start "2024-06-15 14:00" --end "2024-06-15 14:30"` | `{"deleted":...}`, exit 0 |
+| 10 | `cli/dist/owdttg-darwin-arm64 --vault personal-vault entry get --start "2024-06-15 14:00" --end "2024-06-15 14:30"; echo exit=$?` | NOT_FOUND envelope, exit 4 (verifies the delete actually wrote through) |
+| 11 | `cli/dist/owdttg-darwin-arm64 --vault personal-vault entry add --start "yesterday" --end "2024-06-15 14:30" --client personal; echo exit=$?` | USAGE envelope from `assertDateTime`, exit 2 |
+| 12 | `cli/dist/owdttg-darwin-arm64 entry add --start "2024-06-15 14:00" --end "2024-06-15 14:30" --client personal; echo exit=$?` | USAGE envelope (no vault resolved), exit 2 |
 
 If any row fails, **do not declare Phase B done**. Capture the actual output, identify the bug, fix it, re-run the failing rows.
 

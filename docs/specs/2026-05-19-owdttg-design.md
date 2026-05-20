@@ -1,8 +1,8 @@
-# wdttg-obsidian CLI — Design
+# owdttg CLI — Design
 
 **Date:** 2026-05-19
 **Status:** Design ready for implementation
-**Source:** Refined from `zz-obsidian-vault/wdttg-obsidian-cli-spec.md` (personal vault working copy) with codebase-verified corrections.
+**Source:** Refined from `zz-obsidian-vault/o-wdttg-cli-spec.md` (personal vault working copy) with codebase-verified corrections.
 
 A standalone CLI companion to the *Where Did The Time Go* Obsidian plugin. Drives the plugin from a terminal: create, read, update, and delete time entries (and clients/projects/activities) through the plugin's own API, with the running Obsidian instance as the single source of truth.
 
@@ -12,7 +12,7 @@ A standalone CLI companion to the *Where Did The Time Go* Obsidian plugin. Drive
 
 ## 1. Goal
 
-One binary, `wdttg-obsidian`, that:
+One binary, `owdttg`, that:
 
 - Exposes every meaningful WDTTG operation as a structured CLI subcommand.
 - Speaks **only** to the plugin via `obsidian eval` — never reads or writes vault markdown files directly.
@@ -42,7 +42,7 @@ The CLI complements the plugin; it does not replace the Rust `wdttg-tui` file-mo
    └────────────┬───────────────┘
                 │  argv + stdin/stdout/stderr
    ┌────────────▼───────────────┐
-   │   wdttg-obsidian (Bun)     │
+   │   owdttg (Bun)     │
    │  - arg parsing             │
    │  - JSON I/O                │
    │  - eval payload composer   │
@@ -135,7 +135,7 @@ Computed (do not pass on input): `startDateTime`, `endDateTime`, `durationMinute
 
 ### 5.1 Conventions
 
-- **Noun-verb structure** — `wdttg-obsidian <resource> <verb> [flags]`.
+- **Noun-verb structure** — `owdttg <resource> <verb> [flags]`.
 - **Hierarchical help** — `--help` at every level; `-h` short form.
 - **Long flags primary**; short flags for the common ones.
 - **Dates** are `YYYY-MM-DD HH:mm` (matches plugin storage rule).
@@ -158,20 +158,20 @@ Computed (do not pass on input): `startDateTime`, `endDateTime`, `durationMinute
 ### 5.3 Entries
 
 ```
-wdttg-obsidian entry list      [--month YYYY-MM] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
+owdttg entry list      [--month YYYY-MM] [--from YYYY-MM-DD] [--to YYYY-MM-DD]
                                [--today] [--client X] [--project Y] [--activity Z]
-wdttg-obsidian entry get        --start "YYYY-MM-DD HH:mm" --end "YYYY-MM-DD HH:mm"
-wdttg-obsidian entry add        --start ... --end ... --client X
+owdttg entry get        --start "YYYY-MM-DD HH:mm" --end "YYYY-MM-DD HH:mm"
+owdttg entry add        --start ... --end ... --client X
                                [--project Y] [--activity Z]
                                [--description "..."] [--linked-note "[[Path]]"]
-wdttg-obsidian entry update     --start ... --end ...            # identity
+owdttg entry update     --start ... --end ...            # identity
                                [--new-start ...] [--new-end ...]
                                [--client ...] [--project ...] [--activity ...]
                                [--description ...] [--linked-note ...]
-wdttg-obsidian entry delete     --start ... --end ...
+owdttg entry delete     --start ... --end ...
 
 # Convenience
-wdttg-obsidian entry now        --client X [--project Y] [--activity Z]
+owdttg entry now        --client X [--project Y] [--activity Z]
                                [--description ...]
                                # creates entry from rounded-down end of last gap → now
 ```
@@ -183,14 +183,14 @@ Identity is the `(startDateTime, endDateTime)` Date timestamp pair, derived from
 ### 5.4 Clients
 
 ```
-wdttg-obsidian client list      [--include-archived]
-wdttg-obsidian client get        --id X
-wdttg-obsidian client add        --id X --name "..." [--color #hex] [--rate N] [--currency USD]
+owdttg client list      [--include-archived]
+owdttg client get        --id X
+owdttg client add        --id X --name "..." [--color #hex] [--rate N] [--currency USD]
                                 [--address "..."] [--email "..."] [--tax-id "..."]
                                 [--payment-terms "..."] [--notes "..."]
-wdttg-obsidian client update     --id X [...same fields...]
+owdttg client update     --id X [...same fields...]
                                 [--archived true|false]
-wdttg-obsidian client delete     --id X [--cascade]
+owdttg client delete     --id X [--cascade]
 ```
 
 CLI guards before each mutation:
@@ -201,12 +201,12 @@ CLI guards before each mutation:
 ### 5.5 Projects
 
 ```
-wdttg-obsidian project list     [--client X] [--include-archived]
-wdttg-obsidian project add       --client X --id Y --name "..." [--color #hex]
+owdttg project list     [--client X] [--include-archived]
+owdttg project add       --client X --id Y --name "..." [--color #hex]
                                 [--rate-override N]
-wdttg-obsidian project update    --client X --id Y [--name ...] [--color ...]
+owdttg project update    --client X --id Y [--name ...] [--color ...]
                                 [--rate-override ...] [--archived true|false]
-wdttg-obsidian project delete    --client X --id Y
+owdttg project delete    --client X --id Y
 ```
 
 Projects live in `settings.projects[]` as a flat array with `clientId`. Identity in CLI commands is `(clientId, id)` — `id` is documented as a slug but not enforced globally unique; keying by `(clientId, id)` is unambiguous and matches the original spec.
@@ -214,10 +214,10 @@ Projects live in `settings.projects[]` as a flat array with `clientId`. Identity
 ### 5.6 Activities
 
 ```
-wdttg-obsidian activity list    [--client X]
-wdttg-obsidian activity add      --client X --id Y --name "..." [--color #hex]
-wdttg-obsidian activity update   --client X --id Y [--name ...] [--color ...]
-wdttg-obsidian activity delete   --client X --id Y
+owdttg activity list    [--client X]
+owdttg activity add      --client X --id Y --name "..." [--color #hex]
+owdttg activity update   --client X --id Y [--name ...] [--color ...]
+owdttg activity delete   --client X --id Y
 ```
 
 Activities are `Activity[]` with `clientId` (same shape pattern as projects). No `archived` field in the current `Activity` type — `update` omits `--archived`.
@@ -225,10 +225,10 @@ Activities are `Activity[]` with `clientId` (same shape pattern as projects). No
 ### 5.7 Reports
 
 ```
-wdttg-obsidian report day        --date YYYY-MM-DD                    [--client X] ...
-wdttg-obsidian report week       --start YYYY-MM-DD                   [--client X] ...
-wdttg-obsidian report month      --month YYYY-MM                      [--client X] ...
-wdttg-obsidian report range      --from YYYY-MM-DD --to YYYY-MM-DD    [--client X] ...
+owdttg report day        --date YYYY-MM-DD                    [--client X] ...
+owdttg report week       --start YYYY-MM-DD                   [--client X] ...
+owdttg report month      --month YYYY-MM                      [--client X] ...
+owdttg report range      --from YYYY-MM-DD --to YYYY-MM-DD    [--client X] ...
 ```
 
 Output shape (JSON):
@@ -252,9 +252,9 @@ Aggregation happens **inside the eval payload** so only one round-trip is requir
 ### 5.8 Vault / status
 
 ```
-wdttg-obsidian vault status      # Obsidian running? plugin loaded? vault name + path + plugin version
-wdttg-obsidian vault list        # all vaults known to Obsidian (delegates to `obsidian vaults verbose`)
-wdttg-obsidian vault open        # focus Obsidian (`obsidian open vault=<name>`)
+owdttg vault status      # Obsidian running? plugin loaded? vault name + path + plugin version
+owdttg vault list        # all vaults known to Obsidian (delegates to `obsidian vaults verbose`)
+owdttg vault open        # focus Obsidian (`obsidian open vault=<name>`)
 ```
 
 `vault status` is the smoke-test command. Exit 0 only if Obsidian is up, plugin is loaded, and the vault is targetable. Includes the plugin version it sees, so version drift between CLI and plugin is visible.
@@ -441,10 +441,10 @@ For an agent making 10 calls in a row, total wall time is ~1.7s. Acceptable.
 ### 10.1 Build
 
 ```sh
-bun build cli/src/main.ts --compile --target=bun-darwin-arm64 --outfile cli/dist/wdttg-obsidian-darwin-arm64
-bun build cli/src/main.ts --compile --target=bun-darwin-x64   --outfile cli/dist/wdttg-obsidian-darwin-x64
-bun build cli/src/main.ts --compile --target=bun-linux-x64    --outfile cli/dist/wdttg-obsidian-linux-x64
-bun build cli/src/main.ts --compile --target=bun-linux-arm64  --outfile cli/dist/wdttg-obsidian-linux-arm64
+bun build cli/src/main.ts --compile --target=bun-darwin-arm64 --outfile cli/dist/owdttg-darwin-arm64
+bun build cli/src/main.ts --compile --target=bun-darwin-x64   --outfile cli/dist/owdttg-darwin-x64
+bun build cli/src/main.ts --compile --target=bun-linux-x64    --outfile cli/dist/owdttg-linux-x64
+bun build cli/src/main.ts --compile --target=bun-linux-arm64  --outfile cli/dist/owdttg-linux-arm64
 ```
 
 Each output is a single self-contained binary (~50–80MB, includes the Bun runtime). No npm install on the user's machine.
@@ -455,7 +455,7 @@ The existing `.github/workflows/release.yml` only attests the plugin (`main.js`,
 
 1. Install Bun.
 2. Build the four CLI targets.
-3. Generate `wdttg-obsidian-checksums.txt` (SHA-256 for each binary).
+3. Generate `owdttg-checksums.txt` (SHA-256 for each binary).
 4. Attest CLI binaries via `actions/attest-build-provenance` (separate `subject-path`).
 5. Upload all four binaries + checksums alongside the plugin artifacts in the same draft release.
 
@@ -466,9 +466,9 @@ Versioning of the CLI tracks the plugin version. CLI v1.1.0 is compatible with p
 ### 10.3 Manual install (advanced users)
 
 ```sh
-curl -L -o ~/.local/bin/wdttg-obsidian \
-  https://github.com/plattnum/where-did-the-time-go/releases/latest/download/wdttg-obsidian-darwin-arm64
-chmod +x ~/.local/bin/wdttg-obsidian
+curl -L -o ~/.local/bin/owdttg \
+  https://github.com/plattnum/where-did-the-time-go/releases/latest/download/owdttg-darwin-arm64
+chmod +x ~/.local/bin/owdttg
 ```
 
 ---
@@ -484,7 +484,7 @@ A new "CLI integration" section in the plugin settings panel. Lets users install
 │                                                                   │
 │ Status: Not installed                              [Install CLI]  │
 │                                                                   │
-│ Install location: ~/.local/bin/wdttg-obsidian                     │
+│ Install location: ~/.local/bin/owdttg                     │
 │ Platform detected: macOS arm64                                    │
 │                                                                   │
 │ ⚠ ~/.local/bin is not in your PATH. Add this to your shell rc:   │
@@ -498,7 +498,7 @@ After successful install:
 ```
 │ Status: Installed (v1.1.0)              [Update] [Uninstall]      │
 │ Verified SHA-256: 4a8f…3d2c                                       │
-│ Installed at: /Users/jane/.local/bin/wdttg-obsidian               │
+│ Installed at: /Users/jane/.local/bin/owdttg               │
 ```
 
 If a newer release exists than the installed version, "Update" highlights.
@@ -508,13 +508,13 @@ If a newer release exists than the installed version, "Update" highlights.
 1. **Detect platform** — `process.platform` + `process.arch` → asset name.
 2. **Fetch latest release** — `requestUrl({ url: "https://api.github.com/repos/plattnum/where-did-the-time-go/releases/latest" })`.
 3. **Download asset** — `requestUrl({ url: asset.browser_download_url })` → `ArrayBuffer`.
-4. **Download checksums** — fetch `wdttg-obsidian-checksums.txt`, find expected SHA for this asset.
+4. **Download checksums** — fetch `owdttg-checksums.txt`, find expected SHA for this asset.
 5. **Verify** — compute SHA-256 of downloaded buffer with `crypto.subtle.digest`. Reject mismatch with a clear error; do not write.
-6. **Write** — Node's `fs/promises` (available to plugins). Write to `~/.local/bin/wdttg-obsidian`. Create the directory if missing.
+6. **Write** — Node's `fs/promises` (available to plugins). Write to `~/.local/bin/owdttg`. Create the directory if missing.
 7. **chmod +x** — `fs.chmod(path, 0o755)`.
 8. **Verify install** — spawn binary with `--version` (via `child_process.execFile`), confirm output matches expected version.
 9. **PATH check** — read `process.env.PATH`, see if `~/.local/bin` is present. If not, surface the warning shown above.
-10. **Notice** — Obsidian `Notice` on success: "wdttg-obsidian CLI installed."
+10. **Notice** — Obsidian `Notice` on success: "owdttg CLI installed."
 
 ### 11.3 Safety
 
@@ -585,7 +585,7 @@ where-did-the-time-go/
 │   ├── package.json
 │   └── tsconfig.json
 ├── docs/
-│   ├── superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md   # this doc
+│   ├── superpowers/specs/2026-05-19-owdttg-design.md   # this doc
 │   └── ...
 └── ...
 ```
@@ -603,13 +603,13 @@ The original spec proposed 12 commits. For a workable single implementation plan
 
 | Phase | Commits | What lands |
 |---|---|---|
-| **A. CLI scaffold + reads** | A1 `feat(cli): scaffold Bun project under cli/` <br>A2 `feat(cli): obsidian eval helper + vault status` <br>A3 `feat(cli): entry list / get` | Bun project, `wdttg-obsidian` binary builds for darwin-arm64, end-to-end eval round-trip via `vault status`, all read paths (`loadMonth`, `loadDateRange`, `loadEntriesForDate`, `loadTodayEntries`). |
+| **A. CLI scaffold + reads** | A1 `feat(cli): scaffold Bun project under cli/` <br>A2 `feat(cli): obsidian eval helper + vault status` <br>A3 `feat(cli): entry list / get` | Bun project, `owdttg` binary builds for darwin-arm64, end-to-end eval round-trip via `vault status`, all read paths (`loadMonth`, `loadDateRange`, `loadEntriesForDate`, `loadTodayEntries`). |
 | **B. Entry writes** | B1 `feat(cli): entry add` <br>B2 `feat(cli): entry update / delete` <br>B3 `feat(cli): entry now` | Full entry CRUD. Overlap → exit 3. Update/delete use load-then-mutate identity lookup. |
 | **C. Settings CRUD + reports** | C1 `feat(cli): client / project / activity CRUD` <br>C2 `feat(cli): report day/week/month/range` <br>C3 `feat(cli): yaml / csv output formatters` (deferred — see note) | Direct settings mutations with invariant guards (id uniqueness, cascade-on-delete). One-eval batched aggregation. `--output` works for every command. |
 | **D. Distribution** | D1 `feat(cli): cross-platform build script + checksums` <br>D2 `ci: extend release.yml to publish CLI binaries` <br>D3 `feat(plugin): CLI installer UI in settings` | Four binaries + `checksums.txt` published on GitHub Releases. Bun cross-compiles all four targets from a single ubuntu runner (no GH Actions matrix). Plugin settings panel installs from the same release. |
 | **E. Docs + tests** | E1 `docs(cli): user-facing README and agent prompt snippet` <br>E2 `test(cli): integration suite against the in-repo dev vault` | `cli/README.md` with examples for humans and a paste-ready agent snippet. Integration tests run real `obsidian eval` against `vaults/where-did-the-time-go-vault/`. |
 
-Each phase ends in a state where the binary works for everything implemented so far. Phase A is the **smallest shippable increment** — a working `wdttg-obsidian vault status` + `entry list` is already useful.
+Each phase ends in a state where the binary works for everything implemented so far. Phase A is the **smallest shippable increment** — a working `owdttg vault status` + `entry list` is already useful.
 
 > Phase C update (post-publish): `--output table` shipped early in v0.3.0 as part of the read-CLI polish; only `--output yaml|csv` remains in scope for the formatter portion of Phase C. Clients/projects/activities CRUD is deferred until the plugin exposes `DataManager.addClient/updateClient/deleteClient` methods. Reports were dropped from CLI scope per user direction.
 
@@ -623,7 +623,7 @@ These are decided. Reopen only with new information.
 2. **Default output is JSON.** Tables are opt-in via `--output table`. Machine-first; humans can alias to `--output table` in their shell.
 3. **Date filters support both `--month YYYY-MM` and `--from / --to` pairs.** Month is sugar for a full-month range.
 4. **Reports include both `entries[]` and a `totals` object** in one response.
-5. **Install location is `~/.local/bin/wdttg-obsidian`** (XDG-compatible, no sudo). `/usr/local/bin` only via override + confirmation.
+5. **Install location is `~/.local/bin/owdttg`** (XDG-compatible, no sudo). `/usr/local/bin` only via override + confirmation.
 6. **Binary verified by SHA-256 from the release's `checksums.txt`.** Mismatch aborts the install.
 7. **No `sudo` is ever invoked from inside Obsidian.** If elevation is needed, fail with instructions.
 8. **The CLI never touches vault markdown files directly.** Every read and every write goes through `obsidian eval` → plugin API.
@@ -647,4 +647,4 @@ These are decided. Reopen only with new information.
 
 - **Unit:** `cli/tests/*.test.ts` with `bun:test`. Covers arg parsing, output formatters, eval payload composition (no Obsidian needed).
 - **Integration:** Phase E spins up Obsidian against the in-repo `vaults/where-did-the-time-go-vault/` (already used by the plugin's manual dev loop), runs CLI commands, asserts plugin state via subsequent eval reads. Skip in CI if Obsidian isn't installed; run on macOS dev box.
-- **Smoke gate before each phase commit:** `wdttg-obsidian vault status` + the new command(s) in that phase against the dev vault. Documented in the phase's commit message body.
+- **Smoke gate before each phase commit:** `owdttg vault status` + the new command(s) in that phase against the dev vault. Documented in the phase's commit message body.

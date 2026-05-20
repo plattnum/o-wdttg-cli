@@ -1,8 +1,8 @@
-# wdttg-obsidian CLI
+# owdttg CLI
 
 CLI companion to the *Where Did The Time Go* Obsidian plugin.
 
-Status: Phase B + `--output table` (v0.3.0) — `vault list/status`, `entry list/get/add/update/delete/now` with json/table output. See `docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md` for the full design and `docs/superpowers/plans/` for phase-by-phase implementation history.
+Status: Phase B + `--output table` (v0.4.0, renamed from `wdttg-obsidian`) — `vault list/status`, `entry list/get/add/update/delete/now` with json/table output. See `docs/specs/2026-05-19-owdttg-design.md` for the full design and `docs/plans/` for phase-by-phase implementation history.
 
 ## Prerequisites
 
@@ -13,10 +13,9 @@ Status: Phase B + `--output table` (v0.3.0) — `vault list/status`, `entry list
 ## Quick start (dev)
 
 ```sh
-cd cli
 bun install
-bun run build           # writes dist/wdttg-obsidian-darwin-arm64 (ad-hoc signed)
-./dist/wdttg-obsidian-darwin-arm64 --version    # 0.3.0
+bun run build           # writes dist/owdttg-darwin-arm64 (ad-hoc signed)
+./dist/owdttg-darwin-arm64 --version    # 0.4.0
 ```
 
 ## Commands
@@ -24,38 +23,38 @@ bun run build           # writes dist/wdttg-obsidian-darwin-arm64 (ad-hoc signed
 Vault and status:
 
 ```sh
-wdttg-obsidian vault list
-wdttg-obsidian vault status --vault <name>
+owdttg vault list
+owdttg vault status --vault <name>
 ```
 
 Entry reads:
 
 ```sh
-wdttg-obsidian entry list   --vault <name> --today
-wdttg-obsidian entry list   --vault <name> --month YYYY-MM
-wdttg-obsidian entry list   --vault <name> --from YYYY-MM-DD --to YYYY-MM-DD
-wdttg-obsidian entry list   --vault <name> --today --client <id> --project <id> --activity <id>
-wdttg-obsidian entry get    --vault <name> --start "YYYY-MM-DD HH:mm" --end "YYYY-MM-DD HH:mm"
+owdttg entry list   --vault <name> --today
+owdttg entry list   --vault <name> --month YYYY-MM
+owdttg entry list   --vault <name> --from YYYY-MM-DD --to YYYY-MM-DD
+owdttg entry list   --vault <name> --today --client <id> --project <id> --activity <id>
+owdttg entry get    --vault <name> --start "YYYY-MM-DD HH:mm" --end "YYYY-MM-DD HH:mm"
 ```
 
 Entry writes:
 
 ```sh
-wdttg-obsidian entry add    --vault <name> \
+owdttg entry add    --vault <name> \
   --start "YYYY-MM-DD HH:mm" --end "YYYY-MM-DD HH:mm" \
   --client <id> [--project <id>] [--activity <id>] \
   [--description "text"] [--linked-note "[[Wikilink]]"]
 
-wdttg-obsidian entry update --vault <name> \
+owdttg entry update --vault <name> \
   --start "YYYY-MM-DD HH:mm" --end "YYYY-MM-DD HH:mm" \
   [--new-start "..."] [--new-end "..."] \
   [--client <id>] [--project <id>] [--activity <id>] \
   [--description "..."] [--linked-note "..."]
 
-wdttg-obsidian entry delete --vault <name> \
+owdttg entry delete --vault <name> \
   --start "YYYY-MM-DD HH:mm" --end "YYYY-MM-DD HH:mm"
 
-wdttg-obsidian entry now    --vault <name> --client <id> \
+owdttg entry now    --vault <name> --client <id> \
   [--project <id>] [--activity <id>] [--description "..."] [--linked-note "..."]
   # start = end of the most recent entry today; end = now (rounded down to 5 min)
 ```
@@ -65,12 +64,12 @@ wdttg-obsidian entry now    --vault <name> --client <id> \
 These work on either side of the subcommand:
 
 ```sh
-wdttg-obsidian --vault <name> --verbose entry list --today
-wdttg-obsidian entry list --vault <name> --today --verbose
+owdttg --vault <name> --verbose entry list --today
+owdttg entry list --vault <name> --today --verbose
 
 # Output format: json (default) or table (terminal-friendly)
-wdttg-obsidian --output table vault list
-wdttg-obsidian entry list --vault <name> --today --output table
+owdttg --output table vault list
+owdttg entry list --vault <name> --today --output table
 ```
 
 `WDTTG_VAULT=<name>` is honored as a default for `--vault`.

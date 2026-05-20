@@ -1,4 +1,4 @@
-# wdttg-obsidian CLI — `--output table` formatter
+# owdttg CLI — `--output table` formatter
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,9 +8,9 @@
 
 **Tech Stack:** Bun, TypeScript, `commander`, `bun:test`. No new dependencies.
 
-**Reference design:** [`docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md`](../specs/2026-05-19-wdttg-obsidian-cli-design.md) §5.2 (global `--output` flag) and §6.1 (stdout shape). Clients/projects/activities CRUD and reports are explicitly deferred — see `docs/superpowers/plans/` for the per-phase history. This formatter plan covers only what spec §5.2 calls "json | table"; YAML and CSV are dropped from scope.
+**Reference design:** [`docs/specs/2026-05-19-owdttg-design.md`](../specs/2026-05-19-owdttg-design.md) §5.2 (global `--output` flag) and §6.1 (stdout shape). Clients/projects/activities CRUD and reports are explicitly deferred — see `docs/plans/` for the per-phase history. This formatter plan covers only what spec §5.2 calls "json | table"; YAML and CSV are dropped from scope.
 
-**Branch:** `feat/wdttg-obsidian-cli` (stacked on top of Phase B). Latest tip: `10ed33b`.
+**Branch:** `feat/o-wdttg-cli` (stacked on top of Phase B). Latest tip: `10ed33b`.
 
 **Scope boundaries:**
 - Only `json` and `table` output formats. YAML and CSV are out — defer until a real consumer asks.
@@ -336,7 +336,7 @@ Find the existing program builder:
 
 ```ts
 program
-  .name("wdttg-obsidian")
+  .name("owdttg")
   .description("CLI companion to the Where Did The Time Go Obsidian plugin")
   .version(pkg.version, "-V, --version")
   .option("--vault <name>", "vault name (overrides WDTTG_VAULT)")
@@ -355,7 +355,7 @@ Result:
 
 ```ts
 program
-  .name("wdttg-obsidian")
+  .name("owdttg")
   .description("CLI companion to the Where Did The Time Go Obsidian plugin")
   .version(pkg.version, "-V, --version")
   .option("--vault <name>", "vault name (overrides WDTTG_VAULT)")
@@ -524,10 +524,10 @@ In `cli/package.json`, change `"version": "0.2.0"` to `"version": "0.3.0"`.
 cd cli && bun run build
 ```
 
-Expected: `dist/wdttg-obsidian-darwin-arm64` rebuilt and ad-hoc signed.
+Expected: `dist/owdttg-darwin-arm64` rebuilt and ad-hoc signed.
 
 ```sh
-cd cli && ./dist/wdttg-obsidian-darwin-arm64 --version
+cd cli && ./dist/owdttg-darwin-arm64 --version
 ```
 
 Expected: `0.3.0` (read from package.json via the main.ts import).
@@ -538,17 +538,17 @@ Run from repo root:
 
 | # | Command | Expectation |
 |---|---|---|
-| 1 | `cli/dist/wdttg-obsidian-darwin-arm64 --version` | `0.3.0`, exit 0 |
-| 2 | `cli/dist/wdttg-obsidian-darwin-arm64 --help` | help includes `--output <fmt>` under Options, exit 0 |
-| 3 | `cli/dist/wdttg-obsidian-darwin-arm64 vault list` | JSON array (default), exit 0 |
-| 4 | `cli/dist/wdttg-obsidian-darwin-arm64 vault list --output table` | columnar table with `name` and `path` columns, exit 0 |
-| 5 | `cli/dist/wdttg-obsidian-darwin-arm64 vault status --vault personal-vault` | JSON, exit 0 |
-| 6 | `cli/dist/wdttg-obsidian-darwin-arm64 vault status --vault personal-vault --output table` | field=value table with `obsidian.running`, `vault.name`, `vault.path`, `plugin.id`, `plugin.version`, exit 0 |
-| 7 | `cli/dist/wdttg-obsidian-darwin-arm64 entry list --vault personal-vault --month 2026-01` | JSON array, exit 0 |
-| 8 | `cli/dist/wdttg-obsidian-darwin-arm64 entry list --vault personal-vault --month 2026-01 --output table` | 8-column table, exit 0 |
-| 9 | `cli/dist/wdttg-obsidian-darwin-arm64 entry list --vault personal-vault --today --output table` | header + dash line + either `(no rows)` body or one+ entry rows, exit 0 |
-| 10 | `cli/dist/wdttg-obsidian-darwin-arm64 entry list --vault personal-vault --month bogus --output table; echo exit=$?` | USAGE envelope on stderr (still JSON), exit 2 — confirms errors stay machine-parseable per spec §6.1 |
-| 11 | `cli/dist/wdttg-obsidian-darwin-arm64 --output table vault list` | global flag on left also works — same table as row 4 |
+| 1 | `cli/dist/owdttg-darwin-arm64 --version` | `0.3.0`, exit 0 |
+| 2 | `cli/dist/owdttg-darwin-arm64 --help` | help includes `--output <fmt>` under Options, exit 0 |
+| 3 | `cli/dist/owdttg-darwin-arm64 vault list` | JSON array (default), exit 0 |
+| 4 | `cli/dist/owdttg-darwin-arm64 vault list --output table` | columnar table with `name` and `path` columns, exit 0 |
+| 5 | `cli/dist/owdttg-darwin-arm64 vault status --vault personal-vault` | JSON, exit 0 |
+| 6 | `cli/dist/owdttg-darwin-arm64 vault status --vault personal-vault --output table` | field=value table with `obsidian.running`, `vault.name`, `vault.path`, `plugin.id`, `plugin.version`, exit 0 |
+| 7 | `cli/dist/owdttg-darwin-arm64 entry list --vault personal-vault --month 2026-01` | JSON array, exit 0 |
+| 8 | `cli/dist/owdttg-darwin-arm64 entry list --vault personal-vault --month 2026-01 --output table` | 8-column table, exit 0 |
+| 9 | `cli/dist/owdttg-darwin-arm64 entry list --vault personal-vault --today --output table` | header + dash line + either `(no rows)` body or one+ entry rows, exit 0 |
+| 10 | `cli/dist/owdttg-darwin-arm64 entry list --vault personal-vault --month bogus --output table; echo exit=$?` | USAGE envelope on stderr (still JSON), exit 2 — confirms errors stay machine-parseable per spec §6.1 |
+| 11 | `cli/dist/owdttg-darwin-arm64 --output table vault list` | global flag on left also works — same table as row 4 |
 
 For row 10, the key invariant: **stderr error envelopes are always JSON**, even when `--output table` is in effect. The `--output` flag is for SUCCESS payloads on stdout; errors stay structured for downstream tooling.
 
