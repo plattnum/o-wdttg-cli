@@ -60,4 +60,11 @@ export interface Activity {
 export interface GlobalOpts {
   vault?: string;
   verbose?: boolean;
+  output?: OutputFormat;
 }
+
+/**
+ * Supported `--output` formats. JSON is the default and is the machine-readable
+ * canonical shape. Table is for terminal humans.
+ */
+export type OutputFormat = "json" | "table";
