@@ -20,6 +20,16 @@ interface GetOpts extends GlobalOpts {
   end: string;
 }
 
+interface AddOpts extends GlobalOpts {
+  start: string;
+  end: string;
+  client: string;
+  project?: string;
+  activity?: string;
+  description?: string;
+  linkedNote?: string;
+}
+
 function validateListOpts(opts: ListOpts): void {
   const selectors = [opts.month, opts.from || opts.to, opts.today].filter(Boolean);
   if (selectors.length > 1) {
@@ -139,5 +149,40 @@ export function registerEntryCommand(program: Command): void {
         verbose: opts.verbose,
       });
       process.stdout.write(renderJson(entry) + "\n");
+    });
+
+  entry
+    .command("add")
+    .description("Add a new time entry")
+    .requiredOption("--start <YYYY-MM-DD HH:mm>", "entry start datetime")
+    .requiredOption("--end <YYYY-MM-DD HH:mm>", "entry end datetime")
+    .requiredOption("--client <id>", "client id (required by the plugin)")
+    .option("--project <id>", "project id")
+    .option("--activity <id>", "activity id")
+    .option("--description <text>", "free text description", "")
+    .option("--linked-note <wikilink>", "optional [[wikilink]] to a related note", "")
+    .action(async (_localOpts, cmd) => {
+      const opts = cmd.optsWithGlobals() as AddOpts;
+      assertDateTime(opts.start, "--start");
+      assertDateTime(opts.end, "--end");
+      const vault = resolveVault(opts.vault);
+      const date = opts.start.substring(0, 10);
+      const script = `
+        return await dm.createEntry({
+          date: ${JSON.stringify(date)},
+          start: ${JSON.stringify(opts.start)},
+          end: ${JSON.stringify(opts.end)},
+          client: ${JSON.stringify(opts.client)},
+          project: ${JSON.stringify(opts.project ?? "")},
+          activity: ${JSON.stringify(opts.activity ?? "")},
+          description: ${JSON.stringify(opts.description ?? "")},
+          linkedNote: ${JSON.stringify(opts.linkedNote ?? "")}
+        });
+      `;
+      const created = await evalInObsidian<TimeEntry>(script, {
+        vault,
+        verbose: opts.verbose,
+      });
+      process.stdout.write(renderJson(created) + "\n");
     });
 }
