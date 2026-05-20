@@ -47,6 +47,14 @@ interface DeleteOpts extends GlobalOpts {
   end: string;
 }
 
+interface NowOpts extends GlobalOpts {
+  client: string;
+  project?: string;
+  activity?: string;
+  description?: string;
+  linkedNote?: string;
+}
+
 function validateListOpts(opts: ListOpts): void {
   const selectors = [opts.month, opts.from || opts.to, opts.today].filter(Boolean);
   if (selectors.length > 1) {
@@ -322,5 +330,60 @@ export function registerEntryCommand(program: Command): void {
         verbose: opts.verbose,
       });
       process.stdout.write(renderJson(result) + "\n");
+    });
+
+  entry
+    .command("now")
+    .description("Add an entry from the end of the latest entry today to now (rounded to 5min)")
+    .requiredOption("--client <id>", "client id (required)")
+    .option("--project <id>", "project id")
+    .option("--activity <id>", "activity id")
+    .option("--description <text>", "description", "")
+    .option("--linked-note <wikilink>", "linked-note wikilink", "")
+    .action(async (_localOpts, cmd) => {
+      const opts = cmd.optsWithGlobals() as NowOpts;
+      const vault = resolveVault(opts.vault);
+      const script = `
+        const now = new Date();
+        now.setSeconds(0, 0);
+        now.setMinutes(now.getMinutes() - (now.getMinutes() % 5));
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth()+1).padStart(2,'0');
+        const dd = String(now.getDate()).padStart(2,'0');
+        const today = yyyy + "-" + mm + "-" + dd;
+        const entries = await dm.loadEntriesForDate(new Date(today + "T00:00:00"));
+        const sorted = entries.slice().sort((a, b) =>
+          new Date(a.endDateTime).getTime() - new Date(b.endDateTime).getTime()
+        );
+        const last = sorted[sorted.length - 1];
+        if (!last) {
+          throw new Error("Entry not found: no prior entry today to roll from. Pass --start explicitly via 'entry add'.");
+        }
+        const startDate = new Date(last.endDateTime);
+        if (startDate.getTime() >= now.getTime()) {
+          throw new Error("Invalid datetime: most recent entry's end is at or after now; nothing to track.");
+        }
+        const fmt = (d) =>
+          d.getFullYear() + "-" +
+          String(d.getMonth()+1).padStart(2,'0') + "-" +
+          String(d.getDate()).padStart(2,'0') + " " +
+          String(d.getHours()).padStart(2,'0') + ":" +
+          String(d.getMinutes()).padStart(2,'0');
+        return await dm.createEntry({
+          date: today,
+          start: fmt(startDate),
+          end: fmt(now),
+          client: ${JSON.stringify(opts.client)},
+          project: ${JSON.stringify(opts.project ?? "")},
+          activity: ${JSON.stringify(opts.activity ?? "")},
+          description: ${JSON.stringify(opts.description ?? "")},
+          linkedNote: ${JSON.stringify(opts.linkedNote ?? "")}
+        });
+      `;
+      const created = await evalInObsidian<TimeEntry>(script, {
+        vault,
+        verbose: opts.verbose,
+      });
+      process.stdout.write(renderJson(created) + "\n");
     });
 }
