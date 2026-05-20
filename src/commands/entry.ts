@@ -30,6 +30,18 @@ interface AddOpts extends GlobalOpts {
   linkedNote?: string;
 }
 
+interface UpdateOpts extends GlobalOpts {
+  start: string;
+  end: string;
+  newStart?: string;
+  newEnd?: string;
+  client?: string;
+  project?: string;
+  activity?: string;
+  description?: string;
+  linkedNote?: string;
+}
+
 function validateListOpts(opts: ListOpts): void {
   const selectors = [opts.month, opts.from || opts.to, opts.today].filter(Boolean);
   if (selectors.length > 1) {
@@ -184,5 +196,74 @@ export function registerEntryCommand(program: Command): void {
         verbose: opts.verbose,
       });
       process.stdout.write(renderJson(created) + "\n");
+    });
+
+  entry
+    .command("update")
+    .description("Update an existing entry, identified by (--start, --end)")
+    .requiredOption("--start <YYYY-MM-DD HH:mm>", "identity: entry start datetime")
+    .requiredOption("--end <YYYY-MM-DD HH:mm>", "identity: entry end datetime")
+    .option("--new-start <YYYY-MM-DD HH:mm>", "new start datetime")
+    .option("--new-end <YYYY-MM-DD HH:mm>", "new end datetime")
+    .option("--client <id>", "new client id")
+    .option("--project <id>", "new project id")
+    .option("--activity <id>", "new activity id")
+    .option("--description <text>", "new description")
+    .option("--linked-note <wikilink>", "new linked-note wikilink")
+    .action(async (_localOpts, cmd) => {
+      const opts = cmd.optsWithGlobals() as UpdateOpts;
+      assertDateTime(opts.start, "--start");
+      assertDateTime(opts.end, "--end");
+      if (opts.newStart !== undefined) assertDateTime(opts.newStart, "--new-start");
+      if (opts.newEnd !== undefined) assertDateTime(opts.newEnd, "--new-end");
+
+      const partial: Record<string, string> = {};
+      if (opts.newStart !== undefined) partial.start = opts.newStart;
+      if (opts.newEnd !== undefined) partial.end = opts.newEnd;
+      if (opts.client !== undefined) partial.client = opts.client;
+      if (opts.project !== undefined) partial.project = opts.project;
+      if (opts.activity !== undefined) partial.activity = opts.activity;
+      if (opts.description !== undefined) partial.description = opts.description;
+      if (opts.linkedNote !== undefined) partial.linkedNote = opts.linkedNote;
+
+      if (Object.keys(partial).length === 0) {
+        throw new CliError(
+          "pass at least one of --new-start, --new-end, --client, --project, --activity, --description, --linked-note",
+          "USAGE",
+        );
+      }
+
+      const vault = resolveVault(opts.vault);
+      const script = `
+        const startStr = ${JSON.stringify(opts.start)};
+        const endStr   = ${JSON.stringify(opts.end)};
+        const targetStart = new Date(startStr.replace(" ", "T"));
+        const targetEnd   = new Date(endStr.replace(" ", "T"));
+        const date  = startStr.substring(0, 10);
+        const onDate = await dm.loadEntriesForDate(new Date(date + "T00:00:00"));
+        const old = onDate.find(e =>
+          e.startDateTime && e.endDateTime &&
+          new Date(e.startDateTime).getTime() === targetStart.getTime() &&
+          new Date(e.endDateTime).getTime()   === targetEnd.getTime()
+        );
+        if (!old) throw new Error("Entry not found: " + startStr + " to " + endStr);
+        const partial = ${JSON.stringify(partial)};
+        // The plugin's updateEntry merges old + partial and then calls
+        // parseDateTime on the merged start/end. Because the plugin stores
+        // start/end as HH:mm on read (spec §4.3), parseDateTime would fail
+        // if we passed only one of start/end. Fill the missing side from
+        // old.date + old.start/end so both fields are full datetimes.
+        if (partial.start !== undefined && partial.end === undefined) {
+          partial.end = old.date + " " + old.end;
+        } else if (partial.end !== undefined && partial.start === undefined) {
+          partial.start = old.date + " " + old.start;
+        }
+        return await dm.updateEntry(old, partial);
+      `;
+      const updated = await evalInObsidian<TimeEntry>(script, {
+        vault,
+        verbose: opts.verbose,
+      });
+      process.stdout.write(renderJson(updated) + "\n");
     });
 }
