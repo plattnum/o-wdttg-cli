@@ -1,0 +1,20 @@
+{
+  "name": "wdttg-obsidian-cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CLI companion to the Where Did The Time Go Obsidian plugin",
+  "type": "module",
+  "scripts": {
+    "build": "bun run build.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "start": "bun run src/main.ts"
+  },
+  "dependencies": {
+    "commander": "^14.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.0"
+  }
+}
