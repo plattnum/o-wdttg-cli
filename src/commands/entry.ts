@@ -3,6 +3,7 @@ import { CliError } from "../errors.ts";
 import { evalInObsidian, resolveVault } from "../eval.ts";
 import { renderJson } from "../output.ts";
 import type { GlobalOpts, TimeEntry } from "../types.ts";
+import { MONTH_RE, DATE_RE, DATETIME_RE, assertDateTime } from "../validators.ts";
 
 interface ListOpts extends GlobalOpts {
   month?: string;
@@ -18,10 +19,6 @@ interface GetOpts extends GlobalOpts {
   start: string;
   end: string;
 }
-
-const MONTH_RE = /^\d{4}-\d{2}$/;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const DATETIME_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
 
 function validateListOpts(opts: ListOpts): void {
   const selectors = [opts.month, opts.from || opts.to, opts.today].filter(Boolean);
