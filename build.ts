@@ -2,9 +2,34 @@ import { mkdir } from "node:fs/promises";
 
 await mkdir("dist", { recursive: true });
 
-// Phase A: single target. Phase D adds the other three.
-const target = "bun-darwin-arm64";
-const outfile = "dist/owdttg-darwin-arm64";
+// Target may be passed as the first arg (e.g. `bun run build.ts bun-linux-x64`).
+// When omitted, build for the current host — Bun's --compile cross-builds, but
+// codesign only works when the host is macOS, so the default keeps local dev
+// builds runnable without extra setup.
+function hostTarget(): string {
+  const os =
+    process.platform === "darwin"
+      ? "darwin"
+      : process.platform === "win32"
+        ? "windows"
+        : "linux";
+  const arch = process.arch === "arm64" ? "arm64" : "x64";
+  return `bun-${os}-${arch}`;
+}
+
+const target = process.argv[2] ?? hostTarget();
+
+if (!/^bun-(darwin|linux|windows)-(x64|arm64)$/.test(target)) {
+  console.error(`Unsupported target: ${target}`);
+  console.error(
+    "Expected one of: bun-darwin-arm64, bun-darwin-x64, bun-linux-x64, bun-linux-arm64, bun-windows-x64",
+  );
+  process.exit(2);
+}
+
+const suffix = target.replace(/^bun-/, "");
+const isWindows = target.startsWith("bun-windows-");
+const outfile = `dist/owdttg-${suffix}${isWindows ? ".exe" : ""}`;
 
 console.error(`Building ${target} -> ${outfile}`);
 
@@ -27,7 +52,11 @@ if (exit !== 0) process.exit(exit);
 // fail with "invalid or unsupported format for signature". Strip the
 // placeholder first via --remove-signature (idempotent, exits 0 even
 // on truly-unsigned binaries) then ad-hoc sign.
-if (target.startsWith("bun-darwin-")) {
+//
+// Guarded on host platform because `codesign` only exists on macOS — CI
+// jobs that cross-compile darwin binaries from Linux skip signing and
+// rely on the user (or a later notarization step) to sign.
+if (target.startsWith("bun-darwin-") && process.platform === "darwin") {
   const strip = Bun.spawn(
     ["codesign", "--remove-signature", outfile],
     { stdout: "inherit", stderr: "inherit" },

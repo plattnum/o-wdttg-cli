@@ -1,0 +1,87 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: bun-linux-x64
+            os: ubuntu-latest
+            asset: owdttg-linux-x64
+            smoke: true
+          - target: bun-linux-arm64
+            os: ubuntu-latest
+            asset: owdttg-linux-arm64
+            smoke: false   # ubuntu runner is x64; no native arm64 exec
+          - target: bun-darwin-arm64
+            os: macos-latest
+            asset: owdttg-darwin-arm64
+            smoke: true
+          - target: bun-darwin-x64
+            os: macos-latest
+            asset: owdttg-darwin-x64
+            smoke: false   # macos-latest runner is arm64; skip x64 exec
+          - target: bun-windows-x64
+            os: windows-latest
+            asset: owdttg-windows-x64.exe
+            smoke: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build ${{ matrix.target }}
+        run: bun run build.ts ${{ matrix.target }}
+
+      - name: Smoke test
+        if: matrix.smoke
+        shell: bash
+        run: ./dist/${{ matrix.asset }} --version
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: publish github release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate installer script
+        run: |
+          sed "s/__TAG__/${GITHUB_REF_NAME}/g" \
+            scripts/installer-template.sh > artifacts/owdttg-installer.sh
+          chmod +x artifacts/owdttg-installer.sh
+
+      - run: ls -la artifacts
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
