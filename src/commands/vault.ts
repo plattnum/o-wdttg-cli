@@ -8,6 +8,11 @@ interface VaultEntry {
   path: string;
 }
 
+interface GlobalOpts {
+  vault?: string;
+  verbose?: boolean;
+}
+
 async function listKnownVaults(): Promise<VaultEntry[]> {
   let proc;
   try {
@@ -52,17 +57,21 @@ export function registerVaultCommand(program: Command): void {
   vault
     .command("list")
     .description("List vaults known to Obsidian")
-    .action(async () => {
+    .action(async (_localOpts, cmd) => {
+      const globals = cmd.optsWithGlobals() as GlobalOpts;
+      const t0 = performance.now();
       const vaults = await listKnownVaults();
+      if (globals.verbose) {
+        console.error(`[verbose] obsidian vaults verbose took ${Math.round(performance.now() - t0)}ms`);
+      }
       process.stdout.write(renderJson(vaults) + "\n");
     });
 
   vault
     .command("status")
     .description("Check Obsidian + plugin reachability for the targeted vault")
-    .option("--vault <name>", "vault name (overrides WDTTG_VAULT)")
-    .option("--verbose", "log eval timings to stderr")
-    .action(async (opts: { vault?: string; verbose?: boolean }) => {
+    .action(async (_localOpts, cmd) => {
+      const opts = cmd.optsWithGlobals() as GlobalOpts;
       const vaultName = resolveVault(opts.vault);
       const all = await listKnownVaults();
       const matches = all.filter((v) => v.name === vaultName);

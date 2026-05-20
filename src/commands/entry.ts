@@ -88,7 +88,6 @@ export function registerEntryCommand(program: Command): void {
   entry
     .command("list")
     .description("List time entries")
-    .option("--vault <name>", "vault name (overrides WDTTG_VAULT)")
     .option("--month <YYYY-MM>", "list a whole month")
     .option("--from <YYYY-MM-DD>", "range start (requires --to)")
     .option("--to <YYYY-MM-DD>", "range end (requires --from)")
@@ -96,8 +95,8 @@ export function registerEntryCommand(program: Command): void {
     .option("--client <id>", "filter by client id")
     .option("--project <id>", "filter by project id")
     .option("--activity <id>", "filter by activity id")
-    .option("--verbose", "log eval timings to stderr")
-    .action(async (opts: ListOpts) => {
+    .action(async (_localOpts, cmd) => {
+      const opts = cmd.optsWithGlobals() as ListOpts;
       validateListOpts(opts);
       const vault = resolveVault(opts.vault);
       const script = buildListScript(opts);
@@ -113,9 +112,8 @@ export function registerEntryCommand(program: Command): void {
     .description("Get a single entry by (start, end) identity")
     .requiredOption("--start <YYYY-MM-DD HH:mm>", "entry start datetime")
     .requiredOption("--end <YYYY-MM-DD HH:mm>", "entry end datetime")
-    .option("--vault <name>", "vault name (overrides WDTTG_VAULT)")
-    .option("--verbose", "log eval timings to stderr")
-    .action(async (opts: GetOpts) => {
+    .action(async (_localOpts, cmd) => {
+      const opts = cmd.optsWithGlobals() as GetOpts;
       if (!DATETIME_RE.test(opts.start)) {
         throw new CliError(`--start must be "YYYY-MM-DD HH:mm" (got "${opts.start}")`, "USAGE");
       }
