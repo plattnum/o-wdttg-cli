@@ -4,7 +4,7 @@ await mkdir("dist", { recursive: true });
 
 // Phase A: single target. Phase D adds the other three.
 const target = "bun-darwin-arm64";
-const outfile = "dist/wdttg-obsidian-darwin-arm64";
+const outfile = "dist/owdttg-darwin-arm64";
 
 console.error(`Building ${target} -> ${outfile}`);
 

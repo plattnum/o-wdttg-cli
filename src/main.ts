@@ -8,7 +8,7 @@ import pkg from "../package.json" with { type: "json" };
 
 const program = new Command();
 program
-  .name("wdttg-obsidian")
+  .name("owdttg")
   .description("CLI companion to the Where Did The Time Go Obsidian plugin")
   .version(pkg.version, "-V, --version")
   .option("--vault <name>", "vault name (overrides WDTTG_VAULT)")
