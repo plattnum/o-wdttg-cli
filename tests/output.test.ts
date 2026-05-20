@@ -28,4 +28,15 @@ describe("renderError", () => {
     const out = renderError(new Error("kaboom"));
     expect(JSON.parse(out)).toEqual({ error: "kaboom", code: "RUNTIME" });
   });
+
+  it("omits details when CliError has none", () => {
+    const out = renderError(new CliError("nope", "USAGE"));
+    expect(JSON.parse(out)).toEqual({ error: "nope", code: "USAGE" });
+    expect(out).not.toContain("details");
+  });
+
+  it("coerces non-Error thrown values to RUNTIME", () => {
+    expect(JSON.parse(renderError("boom"))).toEqual({ error: "boom", code: "RUNTIME" });
+    expect(JSON.parse(renderError(undefined))).toEqual({ error: "undefined", code: "RUNTIME" });
+  });
 });
