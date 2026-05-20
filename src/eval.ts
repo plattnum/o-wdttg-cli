@@ -81,3 +81,62 @@ export function parseEvalOutput(stdout: string): unknown {
   }
   return env.data;
 }
+
+export function resolveVault(flagValue: string | undefined): string {
+  const v = flagValue ?? process.env.WDTTG_VAULT;
+  if (!v || v.trim() === "") {
+    throw new CliError(
+      "no vault specified — pass --vault <name> or set WDTTG_VAULT",
+      "USAGE",
+    );
+  }
+  return v;
+}
+
+export interface EvalOptions {
+  vault: string;
+  verbose?: boolean;
+  dryRun?: boolean;
+}
+
+export async function evalInObsidian<T>(
+  scriptBody: string,
+  opts: EvalOptions,
+): Promise<T> {
+  const code = buildEvalCode(scriptBody);
+
+  if (opts.dryRun) {
+    console.error("[dry-run] obsidian", `vault=${opts.vault}`, "eval", `code=<${code.length} chars>`);
+    console.error("[dry-run] script body:");
+    console.error(scriptBody);
+    return undefined as T;
+  }
+
+  if (opts.verbose) {
+    console.error(`[verbose] obsidian vault=${opts.vault} eval code=<${code.length} chars>`);
+  }
+
+  const t0 = performance.now();
+  const proc = Bun.spawn(
+    ["obsidian", `vault=${opts.vault}`, "eval", `code=${code}`],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+
+  if (opts.verbose) {
+    console.error(`[verbose] obsidian eval took ${Math.round(performance.now() - t0)}ms`);
+  }
+
+  if (exitCode !== 0) {
+    throw new CliError(
+      `obsidian CLI exited with code ${exitCode}: ${stderr.trim() || "(no stderr)"}`,
+      "RUNTIME",
+    );
+  }
+
+  return parseEvalOutput(stdout) as T;
+}
