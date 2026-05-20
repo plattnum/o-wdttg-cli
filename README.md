@@ -2,7 +2,7 @@
 
 CLI companion to the *Where Did The Time Go* Obsidian plugin.
 
-Status: Phase B — `vault list/status`, `entry list/get/add/update/delete/now`. See `docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md` for the full design and `docs/superpowers/plans/` for phase-by-phase implementation history.
+Status: Phase B + `--output table` (v0.3.0) — `vault list/status`, `entry list/get/add/update/delete/now` with json/table output. See `docs/superpowers/specs/2026-05-19-wdttg-obsidian-cli-design.md` for the full design and `docs/superpowers/plans/` for phase-by-phase implementation history.
 
 ## Prerequisites
 
@@ -16,7 +16,7 @@ Status: Phase B — `vault list/status`, `entry list/get/add/update/delete/now`.
 cd cli
 bun install
 bun run build           # writes dist/wdttg-obsidian-darwin-arm64 (ad-hoc signed)
-./dist/wdttg-obsidian-darwin-arm64 --version    # 0.2.0
+./dist/wdttg-obsidian-darwin-arm64 --version    # 0.3.0
 ```
 
 ## Commands
@@ -60,17 +60,23 @@ wdttg-obsidian entry now    --vault <name> --client <id> \
   # start = end of the most recent entry today; end = now (rounded down to 5 min)
 ```
 
-Globals (work on either side of the subcommand):
+## Globals
+
+These work on either side of the subcommand:
 
 ```sh
 wdttg-obsidian --vault <name> --verbose entry list --today
 wdttg-obsidian entry list --vault <name> --today --verbose
+
+# Output format: json (default) or table (terminal-friendly)
+wdttg-obsidian --output table vault list
+wdttg-obsidian entry list --vault <name> --today --output table
 ```
 
 `WDTTG_VAULT=<name>` is honored as a default for `--vault`.
 
 ## Output and exit codes
 
-- stdout: JSON (pretty-printed) on success.
-- stderr: single-line JSON envelope `{"error": "...", "code": "OVERLAP|CONFLICT|NOT_FOUND|USAGE|RUNTIME", "details"?: ...}` on failure.
+- stdout: JSON (pretty-printed) on success by default. `--output table` produces a terminal-friendly column or `field=value` table instead.
+- stderr: single-line JSON envelope `{"error": "...", "code": "OVERLAP|CONFLICT|NOT_FOUND|USAGE|RUNTIME", "details"?: ...}` on failure. Error envelopes are always JSON regardless of `--output`.
 - Exit codes: `0` success, `1` runtime/transport, `2` usage, `3` overlap or conflict, `4` not found.
