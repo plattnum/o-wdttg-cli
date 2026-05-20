@@ -249,14 +249,33 @@ export function registerEntryCommand(program: Command): void {
         if (!old) throw new Error("Entry not found: " + startStr + " to " + endStr);
         const partial = ${JSON.stringify(partial)};
         // The plugin's updateEntry merges old + partial and then calls
-        // parseDateTime on the merged start/end. Because the plugin stores
-        // start/end as HH:mm on read (spec §4.3), parseDateTime would fail
-        // if we passed only one of start/end. Fill the missing side from
-        // old.date + old.start/end so both fields are full datetimes.
+        // parseDateTime on the merged start/end. The plugin stores start/end
+        // as HH:mm on read (spec §4.3), so if we pass only one side we must
+        // reconstruct the other as a full "YYYY-MM-DD HH:mm" from the
+        // Date timestamps (NOT old.date + old.{start|end} — that breaks for
+        // cross-midnight entries where end is on the next day).
+        const fmt = (d) => {
+          const x = new Date(d);
+          const Y = x.getFullYear();
+          const M = String(x.getMonth() + 1).padStart(2, "0");
+          const D = String(x.getDate()).padStart(2, "0");
+          const h = String(x.getHours()).padStart(2, "0");
+          const m = String(x.getMinutes()).padStart(2, "0");
+          return Y + "-" + M + "-" + D + " " + h + ":" + m;
+        };
         if (partial.start !== undefined && partial.end === undefined) {
-          partial.end = old.date + " " + old.end;
+          partial.end = fmt(old.endDateTime);
         } else if (partial.end !== undefined && partial.start === undefined) {
-          partial.start = old.date + " " + old.start;
+          partial.start = fmt(old.startDateTime);
+        }
+        // Reject inverted intervals before writing — the plugin's updateEntry
+        // does not validate this and silently produces negative durationMinutes.
+        if (partial.start !== undefined || partial.end !== undefined) {
+          const effStart = new Date((partial.start ?? fmt(old.startDateTime)).replace(" ", "T"));
+          const effEnd   = new Date((partial.end   ?? fmt(old.endDateTime)).replace(" ", "T"));
+          if (effEnd.getTime() <= effStart.getTime()) {
+            throw new Error("Invalid datetime: end must be after start");
+          }
         }
         return await dm.updateEntry(old, partial);
       `;
