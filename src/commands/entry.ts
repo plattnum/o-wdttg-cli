@@ -361,7 +361,7 @@ export function registerEntryCommand(program: Command): void {
         }
         const startDate = new Date(last.endDateTime);
         if (startDate.getTime() >= now.getTime()) {
-          throw new Error("Invalid datetime: most recent entry's end is at or after now; nothing to track.");
+          throw new Error("nothing to track: the most recent entry ends at or after now");
         }
         const fmt = (d) =>
           d.getFullYear() + "-" +
