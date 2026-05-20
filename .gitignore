@@ -28,3 +28,6 @@ npm-debug.log*
 .DS_Store
 ._*
 Thumbs.db
+
+# Local symlink into Obsidian vault project folder
+zz-obsidian-vault

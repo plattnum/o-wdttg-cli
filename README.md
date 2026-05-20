@@ -1,8 +1,9 @@
 # owdttg CLI
 
-CLI companion to the *Where Did The Time Go* Obsidian plugin.
+Experimental CLI companion to the *Where Did The Time Go* Obsidian plugin, built on the new Obsidian CLI.
 
-Status: Phase B + `--output table` (v0.4.0, renamed from `wdttg-obsidian`) — `vault list/status`, `entry list/get/add/update/delete/now` with json/table output. See `docs/specs/2026-05-19-owdttg-design.md` for the full design and `docs/plans/` for phase-by-phase implementation history.
+- Plugin (Obsidian community): <https://community.obsidian.md/account/plugins/where-did-the-time-go>
+- Plugin source: <https://github.com/plattnum/where-did-the-time-go>
 
 ## Prerequisites
 
