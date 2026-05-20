@@ -15,19 +15,23 @@ export function renderJson(data: unknown): string {
   return JSON.stringify(data, null, 2);
 }
 
-export function renderTable(data: unknown, columns?: string[]): string {
+function renderTable(data: unknown, columns?: string[]): string {
+  if (data === null || data === undefined) return "";
   if (Array.isArray(data)) return renderArrayTable(data, columns);
-  if (data === null) return "null";
-  if (typeof data === "object") return renderObjectTable(data as Record<string, unknown>);
-  return String(data);
+  if (isPlainObject(data)) return renderObjectTable(data);
+  return stringifyCell(data);
 }
 
 function renderArrayTable(rows: unknown[], columns?: string[]): string {
   if (rows.length === 0) return "(no rows)";
-  const cols = columns ?? Object.keys(rows[0] as Record<string, unknown>);
-  const matrix = rows.map((row) =>
-    cols.map((c) => stringifyCell((row as Record<string, unknown>)[c])),
-  );
+  const first = rows[0];
+  const cols =
+    columns ??
+    (isPlainObject(first) ? Object.keys(first) : []);
+  const matrix = rows.map((row) => {
+    if (!isPlainObject(row)) return cols.map(() => stringifyCell(row));
+    return cols.map((c) => stringifyCell(row[c]));
+  });
   return renderMatrix(cols, matrix);
 }
 
@@ -41,8 +45,8 @@ function flatten(obj: Record<string, unknown>, prefix = ""): Array<[string, stri
   const out: Array<[string, string]> = [];
   for (const [k, v] of Object.entries(obj)) {
     const key = prefix ? `${prefix}.${k}` : k;
-    if (v !== null && typeof v === "object" && !Array.isArray(v)) {
-      out.push(...flatten(v as Record<string, unknown>, key));
+    if (isPlainObject(v)) {
+      out.push(...flatten(v, key));
     } else {
       out.push([key, stringifyCell(v)]);
     }
@@ -50,12 +54,20 @@ function flatten(obj: Record<string, unknown>, prefix = ""): Array<[string, stri
   return out;
 }
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
 function stringifyCell(v: unknown): string {
   if (v === null) return "null";
   if (v === undefined) return "";
   if (typeof v === "string") return v;
   if (typeof v === "number" || typeof v === "boolean") return String(v);
-  return JSON.stringify(v);
+  if (typeof v === "symbol" || typeof v === "function") return String(v);
+  // Date, Map, Set, RegExp, plain non-Object class instances, nested arrays
+  return JSON.stringify(v) ?? String(v);
 }
 
 function renderMatrix(headers: string[], rows: string[][]): string {

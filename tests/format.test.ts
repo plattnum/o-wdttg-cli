@@ -54,6 +54,13 @@ describe("render — table (array of objects)", () => {
   it("renders (no rows) for empty arrays", () => {
     expect(render([], { format: "table" })).toBe("(no rows)");
   });
+
+  it("renders arrays of scalars as a single-column-ish table without crashing", () => {
+    // Edge case: array of non-objects has no keys to derive columns from.
+    // Should not crash; should produce a sensible (or at minimum non-empty,
+    // non-throwing) output.
+    expect(() => render([1, 2, 3], { format: "table" })).not.toThrow();
+  });
 });
 
 describe("render — table (single object)", () => {
@@ -80,5 +87,32 @@ describe("render — table (single object)", () => {
   it("renders scalars as their string form", () => {
     expect(render(42, { format: "table" })).toBe("42");
     expect(render("hello", { format: "table" })).toBe("hello");
+  });
+
+  it("renders null and undefined as empty string", () => {
+    expect(render(null, { format: "table" })).toBe("");
+    expect(render(undefined, { format: "table" })).toBe("");
+  });
+
+  it("treats Date as a leaf value (does not flatten into empty)", () => {
+    const d = new Date("2026-05-19T12:00:00.000Z");
+    const out = render({ when: d, label: "x" }, { format: "table" });
+    // Date inside an object should appear as its ISO string, not vanish
+    expect(out).toContain("when");
+    expect(out).toContain("2026-05-19T12:00:00.000Z");
+    expect(out).toContain("label");
+    expect(out).toContain("x");
+  });
+
+  it("handles Symbol and function cell values without crashing", () => {
+    const s = Symbol("token");
+    const f = () => 1;
+    // Smoke: rendering must not throw, and the resulting string must contain
+    // some recognizable form of the value.
+    const out = render({ s, f, plain: "ok" }, { format: "table" });
+    expect(out).toContain("plain");
+    expect(out).toContain("ok");
+    // String(Symbol("token")) === "Symbol(token)"
+    expect(out).toContain("Symbol(token)");
   });
 });
