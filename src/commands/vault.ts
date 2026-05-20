@@ -9,10 +9,18 @@ interface VaultEntry {
 }
 
 async function listKnownVaults(): Promise<VaultEntry[]> {
-  const proc = Bun.spawn(["obsidian", "vaults", "verbose"], {
-    stdout: "pipe",
-    stderr: "pipe",
-  });
+  let proc;
+  try {
+    proc = Bun.spawn(["obsidian", "vaults", "verbose"], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+  } catch (err) {
+    throw new CliError(
+      `failed to spawn obsidian CLI (is it installed and on PATH?): ${(err as Error).message}`,
+      "RUNTIME",
+    );
+  }
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
@@ -74,16 +82,17 @@ export function registerVaultCommand(program: Command): void {
       }
 
       const data = await evalInObsidian<{
-        pluginLoaded: boolean;
-        pluginVersion: string | null;
+        pluginVersion: string;
         vaultName: string;
         vaultPath: string;
       }>(
         `
+        // The wrapper in buildEvalCode already guarantees the plugin is
+        // loaded (it throws "Plugin not loaded" if not), so accessing
+        // p.manifest.version directly is safe here.
         const p = app.plugins.plugins["where-did-the-time-go"];
         return {
-          pluginLoaded: !!p,
-          pluginVersion: p?.manifest?.version ?? null,
+          pluginVersion: p.manifest.version,
           vaultName: app.vault.getName(),
           vaultPath: app.vault.adapter.basePath ?? ""
         };
@@ -96,7 +105,6 @@ export function registerVaultCommand(program: Command): void {
         vault: { name: data.vaultName, path: data.vaultPath },
         plugin: {
           id: "where-did-the-time-go",
-          loaded: data.pluginLoaded,
           version: data.pluginVersion,
         },
       };
