@@ -1,5 +1,30 @@
+# Dependencies
 node_modules/
+
+# Build outputs
 dist/
-*.log
-.DS_Store
+*.tsbuildinfo
+
+# Bun
 .*.bun-build
+
+# Secrets — never commit
+.env
+.env.local
+.env.*
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor noise
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS noise
+.DS_Store
+._*
+Thumbs.db
