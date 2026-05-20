@@ -42,6 +42,11 @@ interface UpdateOpts extends GlobalOpts {
   linkedNote?: string;
 }
 
+interface DeleteOpts extends GlobalOpts {
+  start: string;
+  end: string;
+}
+
 function validateListOpts(opts: ListOpts): void {
   const selectors = [opts.month, opts.from || opts.to, opts.today].filter(Boolean);
   if (selectors.length > 1) {
@@ -284,5 +289,38 @@ export function registerEntryCommand(program: Command): void {
         verbose: opts.verbose,
       });
       process.stdout.write(renderJson(updated) + "\n");
+    });
+
+  entry
+    .command("delete")
+    .description("Delete an entry, identified by (--start, --end)")
+    .requiredOption("--start <YYYY-MM-DD HH:mm>", "identity: entry start datetime")
+    .requiredOption("--end <YYYY-MM-DD HH:mm>", "identity: entry end datetime")
+    .action(async (_localOpts, cmd) => {
+      const opts = cmd.optsWithGlobals() as DeleteOpts;
+      assertDateTime(opts.start, "--start");
+      assertDateTime(opts.end, "--end");
+      const vault = resolveVault(opts.vault);
+      const script = `
+        const startStr = ${JSON.stringify(opts.start)};
+        const endStr   = ${JSON.stringify(opts.end)};
+        const targetStart = new Date(startStr.replace(" ", "T"));
+        const targetEnd   = new Date(endStr.replace(" ", "T"));
+        const date  = startStr.substring(0, 10);
+        const onDate = await dm.loadEntriesForDate(new Date(date + "T00:00:00"));
+        const old = onDate.find(e =>
+          e.startDateTime && e.endDateTime &&
+          new Date(e.startDateTime).getTime() === targetStart.getTime() &&
+          new Date(e.endDateTime).getTime()   === targetEnd.getTime()
+        );
+        if (!old) throw new Error("Entry not found: " + startStr + " to " + endStr);
+        await dm.deleteEntry(old);
+        return { deleted: { start: startStr, end: endStr } };
+      `;
+      const result = await evalInObsidian<{ deleted: { start: string; end: string } }>(script, {
+        vault,
+        verbose: opts.verbose,
+      });
+      process.stdout.write(renderJson(result) + "\n");
     });
 }
