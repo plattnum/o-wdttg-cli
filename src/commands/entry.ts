@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import { CliError } from "../errors.ts";
 import { evalInObsidian, resolveVault } from "../eval.ts";
-import { renderJson } from "../output.ts";
+import { render } from "../format.ts";
 import type { GlobalOpts, TimeEntry } from "../types.ts";
 import { MONTH_RE, DATE_RE, DATETIME_RE, assertDateTime } from "../validators.ts";
 
@@ -54,6 +54,17 @@ interface NowOpts extends GlobalOpts {
   description?: string;
   linkedNote?: string;
 }
+
+const ENTRY_COLUMNS = [
+  "date",
+  "start",
+  "end",
+  "durationMinutes",
+  "client",
+  "project",
+  "activity",
+  "description",
+];
 
 function validateListOpts(opts: ListOpts): void {
   const selectors = [opts.month, opts.from || opts.to, opts.today].filter(Boolean);
@@ -132,7 +143,7 @@ export function registerEntryCommand(program: Command): void {
         vault,
         verbose: opts.verbose,
       });
-      process.stdout.write(renderJson(entries) + "\n");
+      process.stdout.write(render(entries, { format: opts.output ?? "json", columns: ENTRY_COLUMNS }) + "\n");
     });
 
   entry
@@ -173,7 +184,9 @@ export function registerEntryCommand(program: Command): void {
         vault,
         verbose: opts.verbose,
       });
-      process.stdout.write(renderJson(entry) + "\n");
+      const format = opts.output ?? "json";
+      const payload = format === "table" ? [entry] : entry;
+      process.stdout.write(render(payload, { format, columns: ENTRY_COLUMNS }) + "\n");
     });
 
   entry
@@ -208,7 +221,9 @@ export function registerEntryCommand(program: Command): void {
         vault,
         verbose: opts.verbose,
       });
-      process.stdout.write(renderJson(created) + "\n");
+      const format = opts.output ?? "json";
+      const payload = format === "table" ? [created] : created;
+      process.stdout.write(render(payload, { format, columns: ENTRY_COLUMNS }) + "\n");
     });
 
   entry
@@ -296,7 +311,9 @@ export function registerEntryCommand(program: Command): void {
         vault,
         verbose: opts.verbose,
       });
-      process.stdout.write(renderJson(updated) + "\n");
+      const format = opts.output ?? "json";
+      const payload = format === "table" ? [updated] : updated;
+      process.stdout.write(render(payload, { format, columns: ENTRY_COLUMNS }) + "\n");
     });
 
   entry
@@ -329,7 +346,7 @@ export function registerEntryCommand(program: Command): void {
         vault,
         verbose: opts.verbose,
       });
-      process.stdout.write(renderJson(result) + "\n");
+      process.stdout.write(render(result, { format: opts.output ?? "json" }) + "\n");
     });
 
   entry
@@ -384,6 +401,8 @@ export function registerEntryCommand(program: Command): void {
         vault,
         verbose: opts.verbose,
       });
-      process.stdout.write(renderJson(created) + "\n");
+      const format = opts.output ?? "json";
+      const payload = format === "table" ? [created] : created;
+      process.stdout.write(render(payload, { format, columns: ENTRY_COLUMNS }) + "\n");
     });
 }

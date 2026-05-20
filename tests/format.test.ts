@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { render } from "../src/format.ts";
+import { render, renderError } from "../src/format.ts";
+import { CliError } from "../src/errors.ts";
 
 describe("render — json", () => {
   it("pretty-prints objects", () => {
@@ -114,5 +115,34 @@ describe("render — table (single object)", () => {
     expect(out).toContain("ok");
     // String(Symbol("token")) === "Symbol(token)"
     expect(out).toContain("Symbol(token)");
+  });
+});
+
+describe("renderError", () => {
+  it("produces a single-line JSON envelope from a CliError", () => {
+    const err = new CliError("bad thing", "OVERLAP", { with: "old" });
+    const out = renderError(err);
+    expect(out).not.toContain("\n");
+    expect(JSON.parse(out)).toEqual({
+      error: "bad thing",
+      code: "OVERLAP",
+      details: { with: "old" },
+    });
+  });
+
+  it("classifies plain Error as RUNTIME with no details", () => {
+    const out = renderError(new Error("kaboom"));
+    expect(JSON.parse(out)).toEqual({ error: "kaboom", code: "RUNTIME" });
+  });
+
+  it("omits details when CliError has none", () => {
+    const out = renderError(new CliError("nope", "USAGE"));
+    expect(JSON.parse(out)).toEqual({ error: "nope", code: "USAGE" });
+    expect(out).not.toContain("details");
+  });
+
+  it("coerces non-Error thrown values to RUNTIME", () => {
+    expect(JSON.parse(renderError("boom"))).toEqual({ error: "boom", code: "RUNTIME" });
+    expect(JSON.parse(renderError(undefined))).toEqual({ error: "undefined", code: "RUNTIME" });
   });
 });

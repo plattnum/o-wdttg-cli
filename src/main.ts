@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { Command, CommanderError } from "commander";
 import { CliError, exitCodeFor, type ErrorCode } from "./errors.ts";
-import { renderError } from "./output.ts";
+import { renderError } from "./format.ts";
 import { registerVaultCommand } from "./commands/vault.ts";
 import { registerEntryCommand } from "./commands/entry.ts";
 import pkg from "../package.json" with { type: "json" };
@@ -13,6 +13,7 @@ program
   .version(pkg.version, "-V, --version")
   .option("--vault <name>", "vault name (overrides WDTTG_VAULT)")
   .option("--verbose", "log eval timings to stderr")
+  .option("--output <fmt>", "output format: json (default) or table", "json")
   .exitOverride()
   .configureOutput({ writeErr: () => {} });
 

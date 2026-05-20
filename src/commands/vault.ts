@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import { CliError } from "../errors.ts";
 import { evalInObsidian, resolveVault } from "../eval.ts";
-import { renderJson } from "../output.ts";
+import { render } from "../format.ts";
 import type { GlobalOpts } from "../types.ts";
 
 interface VaultEntry {
@@ -60,7 +60,7 @@ export function registerVaultCommand(program: Command): void {
       if (globals.verbose) {
         console.error(`[verbose] obsidian vaults verbose took ${Math.round(performance.now() - t0)}ms`);
       }
-      process.stdout.write(renderJson(vaults) + "\n");
+      process.stdout.write(render(vaults, { format: globals.output ?? "json" }) + "\n");
     });
 
   vault
@@ -113,6 +113,6 @@ export function registerVaultCommand(program: Command): void {
           version: data.pluginVersion,
         },
       };
-      process.stdout.write(renderJson(result) + "\n");
+      process.stdout.write(render(result, { format: opts.output ?? "json" }) + "\n");
     });
 }
