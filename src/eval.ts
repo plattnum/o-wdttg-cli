@@ -106,9 +106,13 @@ export async function evalInObsidian<T>(
   const code = buildEvalCode(scriptBody);
 
   if (opts.dryRun) {
-    console.error("[dry-run] obsidian", `vault=${opts.vault}`, "eval", `code=<${code.length} chars>`);
+    console.error(`[dry-run] obsidian vault=${opts.vault} eval code=<${code.length} chars>`);
     console.error("[dry-run] script body:");
     console.error(scriptBody);
+    // TODO(phase-b): when --dry-run is wired through commander, callers
+    // must short-circuit BEFORE invoking evalInObsidian so consumers
+    // never receive this `undefined`. Re-evaluate return type if that
+    // pattern doesn't hold.
     return undefined as T;
   }
 
@@ -117,10 +121,22 @@ export async function evalInObsidian<T>(
   }
 
   const t0 = performance.now();
-  const proc = Bun.spawn(
-    ["obsidian", `vault=${opts.vault}`, "eval", `code=${code}`],
-    { stdout: "pipe", stderr: "pipe" },
-  );
+  // Read stdout and stderr concurrently with awaiting `proc.exited`
+  // to avoid pipe-buffer backpressure deadlock. Default Bun pipe
+  // buffer is ~64KB on macOS; for larger payloads (Phase C reports)
+  // consider switching to streamed reads.
+  let proc;
+  try {
+    proc = Bun.spawn(
+      ["obsidian", `vault=${opts.vault}`, "eval", `code=${code}`],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+  } catch (err) {
+    throw new CliError(
+      `failed to spawn obsidian CLI (is it installed and on PATH?): ${(err as Error).message}`,
+      "RUNTIME",
+    );
+  }
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
@@ -138,5 +154,11 @@ export async function evalInObsidian<T>(
     );
   }
 
+  if (stdout.trim() === "") {
+    throw new CliError(
+      `obsidian eval returned no output for vault="${opts.vault}" (plugin loaded?)`,
+      "RUNTIME",
+    );
+  }
   return parseEvalOutput(stdout) as T;
 }
