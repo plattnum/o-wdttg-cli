@@ -2,15 +2,11 @@ import { Command } from "commander";
 import { CliError } from "../errors.ts";
 import { evalInObsidian, resolveVault } from "../eval.ts";
 import { renderJson } from "../output.ts";
+import type { GlobalOpts } from "../types.ts";
 
 interface VaultEntry {
   name: string;
   path: string;
-}
-
-interface GlobalOpts {
-  vault?: string;
-  verbose?: boolean;
 }
 
 async function listKnownVaults(): Promise<VaultEntry[]> {

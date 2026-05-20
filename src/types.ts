@@ -51,3 +51,13 @@ export interface Activity {
   color: string;
   clientId: string;
 }
+
+/**
+ * Options declared at program level in main.ts and inherited by every
+ * subcommand via cmd.optsWithGlobals(). Reserved names — subcommands MUST
+ * NOT redeclare these.
+ */
+export interface GlobalOpts {
+  vault?: string;
+  verbose?: boolean;
+}

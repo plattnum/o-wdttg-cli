@@ -2,10 +2,9 @@ import { Command } from "commander";
 import { CliError } from "../errors.ts";
 import { evalInObsidian, resolveVault } from "../eval.ts";
 import { renderJson } from "../output.ts";
-import type { TimeEntry } from "../types.ts";
+import type { GlobalOpts, TimeEntry } from "../types.ts";
 
-interface ListOpts {
-  vault?: string;
+interface ListOpts extends GlobalOpts {
   month?: string;
   from?: string;
   to?: string;
@@ -13,14 +12,11 @@ interface ListOpts {
   client?: string;
   project?: string;
   activity?: string;
-  verbose?: boolean;
 }
 
-interface GetOpts {
-  vault?: string;
+interface GetOpts extends GlobalOpts {
   start: string;
   end: string;
-  verbose?: boolean;
 }
 
 const MONTH_RE = /^\d{4}-\d{2}$/;

@@ -4,16 +4,19 @@ import { CliError, exitCodeFor, type ErrorCode } from "./errors.ts";
 import { renderError } from "./output.ts";
 import { registerVaultCommand } from "./commands/vault.ts";
 import { registerEntryCommand } from "./commands/entry.ts";
+import pkg from "../package.json" with { type: "json" };
 
 const program = new Command();
 program
   .name("wdttg-obsidian")
   .description("CLI companion to the Where Did The Time Go Obsidian plugin")
-  .version("0.2.0", "-V, --version")
+  .version(pkg.version, "-V, --version")
   .option("--vault <name>", "vault name (overrides WDTTG_VAULT)")
   .option("--verbose", "log eval timings to stderr")
   .exitOverride()
   .configureOutput({ writeErr: () => {} });
+
+program.configureHelp({ showGlobalOptions: true });
 
 registerVaultCommand(program);
 registerEntryCommand(program);
