@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { CliError } from "../src/errors.ts";
-import { buildEvalCode, parseEvalOutput } from "../src/eval.ts";
+import { buildEvalCode, classifyPluginErrorMessage, parseEvalOutput } from "../src/eval.ts";
 
 describe("buildEvalCode", () => {
   it("wraps the script body in an async IIFE that returns a JSON envelope", () => {
@@ -10,13 +10,31 @@ describe("buildEvalCode", () => {
     expect(code).toContain('ok: true');
     expect(code).toContain('ok: false');
   });
+});
 
-  it("classifies overlap, conflict, not-found, and invalid-datetime errors", () => {
-    const code = buildEvalCode("");
-    expect(code).toContain('overlaps with an existing');
-    expect(code).toContain('already exists');
-    expect(code).toContain('not found');
-    expect(code).toContain('invalid datetime');
+describe("classifyPluginErrorMessage", () => {
+  it("returns OVERLAP for overlap messages", () => {
+    expect(classifyPluginErrorMessage("Entry overlaps with an existing time entry")).toBe("OVERLAP");
+  });
+
+  it("returns CONFLICT for already-exists messages", () => {
+    expect(classifyPluginErrorMessage("Client id 'acme' already exists")).toBe("CONFLICT");
+  });
+
+  it("returns NOT_FOUND for missing-record messages", () => {
+    expect(classifyPluginErrorMessage("Client 'acme' not found")).toBe("NOT_FOUND");
+  });
+
+  it("returns USAGE for bad-datetime messages", () => {
+    expect(classifyPluginErrorMessage('Invalid datetime format. Expected "YYYY-MM-DD HH:mm"')).toBe("USAGE");
+  });
+
+  it("falls back to RUNTIME for unrecognized messages", () => {
+    expect(classifyPluginErrorMessage("kaboom")).toBe("RUNTIME");
+  });
+
+  it("matches case-insensitively", () => {
+    expect(classifyPluginErrorMessage("OVERLAPS WITH AN EXISTING entry")).toBe("OVERLAP");
   });
 });
 

@@ -1,5 +1,18 @@
 import { CliError, type ErrorCode } from "./errors.ts";
 
+const ARROW_PREFIX = "=> ";
+
+/**
+ * Wrap a JS snippet in a try/catch envelope suitable for `obsidian eval`.
+ *
+ * SECURITY: `scriptBody` is interpolated raw into a template literal. Any
+ * string values from untrusted input (CLI flags, env vars) MUST be
+ * pre-escaped by the caller using `JSON.stringify(value)` before being
+ * embedded. The plan's §7.2 / §7.3 / §7.4 examples all follow this pattern.
+ *
+ * The catch block classifies error messages with a regex chain that
+ * mirrors `classifyPluginErrorMessage` — keep them in sync.
+ */
 export function buildEvalCode(scriptBody: string): string {
   return `
     (async () => {
@@ -11,7 +24,7 @@ export function buildEvalCode(scriptBody: string): string {
         const result = await (async () => { ${scriptBody} })();
         return JSON.stringify({ ok: true, data: result });
       } catch (e) {
-        const msg = (e && e.message) || String(e);
+        const msg = e?.message ?? String(e);
         let code = "RUNTIME";
         if (/overlaps with an existing/i.test(msg)) code = "OVERLAP";
         else if (/already exists/i.test(msg)) code = "CONFLICT";
@@ -23,20 +36,37 @@ export function buildEvalCode(scriptBody: string): string {
   `;
 }
 
+/**
+ * Classify a plugin error message into an ErrorCode using the same regex
+ * chain that `buildEvalCode` embeds inside the Obsidian eval payload.
+ *
+ * KEEP IN SYNC: the regex order and patterns here must match the inline
+ * chain in `buildEvalCode`. The duplication exists because the inline
+ * chain runs inside Obsidian (a different process) and cannot import
+ * this function.
+ */
+export function classifyPluginErrorMessage(msg: string): ErrorCode {
+  if (/overlaps with an existing/i.test(msg)) return "OVERLAP";
+  if (/already exists/i.test(msg)) return "CONFLICT";
+  if (/not found/i.test(msg)) return "NOT_FOUND";
+  if (/invalid datetime/i.test(msg)) return "USAGE";
+  return "RUNTIME";
+}
+
 type EvalEnvelope =
   | { ok: true; data: unknown }
   | { ok: false; error: string; code: ErrorCode };
 
 export function parseEvalOutput(stdout: string): unknown {
   const lines = stdout.split("\n").map((l) => l.trimEnd()).filter(Boolean);
-  const arrowLine = [...lines].reverse().find((l) => l.startsWith("=> "));
+  const arrowLine = [...lines].reverse().find((l) => l.startsWith(ARROW_PREFIX));
   if (!arrowLine) {
     throw new CliError(
       `unexpected obsidian eval output: ${stdout.slice(0, 200)}`,
       "RUNTIME",
     );
   }
-  const json = arrowLine.slice(3);
+  const json = arrowLine.slice(ARROW_PREFIX.length);
   let env: EvalEnvelope;
   try {
     env = JSON.parse(json) as EvalEnvelope;
